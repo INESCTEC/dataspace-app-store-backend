@@ -112,20 +112,6 @@ public class UserServiceJPA implements UserService {
                 foundUser.setZipCode(userUpdate.getZipCode());
             }
 
-            foundUser.setNotificationToken(userUpdate.getNotificationToken());
-
-            if (userUpdate.getHousehold() != null) {
-                foundUser.setHousehold(userUpdate.getHousehold());
-            }
-
-            if (userUpdate.getChildren() != null) {
-                foundUser.setChildren(userUpdate.getChildren());
-            }
-
-            if (userUpdate.getDevices() != null) {
-                foundUser.setDevices(userUpdate.getDevices());
-            }
-
             atomicReference.set(Optional.of(userAccountMapper
                     .userAccountToUserAccountDto(userRepository.save(foundUser))));
 
@@ -239,25 +225,6 @@ public class UserServiceJPA implements UserService {
         return Pattern.compile("^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z]).{8,48}$")
                 .matcher(password)
                 .matches();
-    }
-
-    public void notifyUsers(String country, String zipCode, String message) {
-        if (country == null) {
-            return;
-        }
-
-        String body = message == null ? "" : message;
-
-        if (zipCode == null) {
-             userRepository.findAllByCountryAndNotificationTokenIsNotNull(country)
-                     .forEach(u -> notificationService
-                             .sendNotification(u.getNotificationToken(), "Nova recomendação", body));
-             return;
-        }
-
-         userRepository.findAllByCountryAndZipCode(country, zipCode)
-                 .forEach(u -> notificationService
-                         .sendNotification(u.getNotificationToken(), "Nova recomendação", body));
     }
 
     public Set<String> findAllZipCodes(String clientToken, String countryCode) throws Exception {

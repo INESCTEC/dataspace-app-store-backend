@@ -30,7 +30,6 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import pt.inesctec.idsappstorebackend.exceptions.*;
 import pt.inesctec.idsappstorebackend.models.*;
-import pt.inesctec.idsappstorebackend.services.UserRecommendationService;
 import pt.inesctec.idsappstorebackend.services.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -62,7 +61,6 @@ public class UserController {
     public static final String USERS_LOGIN_PATH = USERS_PATH + "/login";
 
     private final UserService userService;
-    private final UserRecommendationService userRecommendationService;
 
     @Operation(
             summary = "Creates a new user account record.",
@@ -278,30 +276,7 @@ public class UserController {
             return new ResponseEntity<>(ResponseMessage.internalServerError(), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
-
-    @Operation(
-            summary = "Creates a new user feedback record.",
-            description = "Adds information about a user feedback over a recommendation.")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "201", description = "Created",
-                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ResponseMessage.class))),
-            @ApiResponse(responseCode = "401", description = "Unauthorized"),
-            @ApiResponse(responseCode = "500", description = "Internal Server Error",
-                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ResponseMessage.class)))
-    })
-    @PostMapping(USERS_RECOMMENDATIONS_PATH)
-    public ResponseEntity<?> newUserRecommendation(@PathVariable("userId") UUID userId,
-                                                   @Parameter(in = ParameterIn.HEADER, name = "Authorization",
-                                                           description = "JWT token for authentication", required = true)
-                                                   @RequestHeader("Authorization") String ignored,
-                                                   @RequestBody RecommendationRatingDTO recommendationRatingDTO) {
-        try {
-            userRecommendationService.createUserRecommendation(userId, recommendationRatingDTO);
-            return new ResponseEntity<>(ResponseMessage.created(), HttpStatus.CREATED);
-        } catch (Exception e) {
-            return new ResponseEntity<>(ResponseMessage.internalServerError(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
-    }
+    
 
     @Operation(
             summary = "Retrieve zip codes for the authorized user.",

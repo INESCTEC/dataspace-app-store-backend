@@ -53,8 +53,6 @@ public interface UserService {
 
     void deletePermanently();
 
-    void notifyUsers(String country, String zipCode, String message);
-
     Set<String> findAllZipCodes(String clientToken, String countryCode) throws Exception;
 
     boolean isZipCodeValid(String zipCode);

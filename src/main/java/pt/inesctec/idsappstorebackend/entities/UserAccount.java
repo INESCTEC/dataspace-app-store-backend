@@ -52,9 +52,6 @@ public class UserAccount {
     private String country;
     private String countryCode;
     private String zipCode;
-    private String notificationToken;
-    private Integer household;
-    private Integer children;
     private LocalDateTime loginDate;
 
     @Builder.Default
@@ -63,9 +60,6 @@ public class UserAccount {
     @Column(name = "device", nullable = false)
     private Set<String> devices = new HashSet<>();
 
-    @Builder.Default
-    @OneToMany(mappedBy = "userAccount", fetch = FetchType.EAGER, cascade = CascadeType.ALL)
-    private Set<UserRecommendation> userRecommendations = new HashSet<>();
 
     @Version
     private Integer version;
