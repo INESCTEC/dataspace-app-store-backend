@@ -1,5 +1,5 @@
 /*
- * H2020 InterConnect - Wattchr
+ *
  * Copyright (C) 2023  INESC TEC
  *
  * This program is free software: you can redistribute it and/or modify

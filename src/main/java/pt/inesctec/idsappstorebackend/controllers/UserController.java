@@ -1,5 +1,5 @@
 /*
- * H2020 InterConnect - Wattchr
+ *
  * Copyright (C) 2023  INESC TEC
  *
  * This program is free software: you can redistribute it and/or modify
@@ -276,7 +276,7 @@ public class UserController {
             return new ResponseEntity<>(ResponseMessage.internalServerError(), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
-    
+
 
     @Operation(
             summary = "Retrieve zip codes for the authorized user.",
