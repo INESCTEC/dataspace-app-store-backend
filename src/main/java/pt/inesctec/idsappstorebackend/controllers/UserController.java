@@ -1,26 +1,3 @@
-/*
- *
- * Copyright (C) 2023  INESC TEC
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU Affero General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
- *
- * A commercial license is also available for use in industrial projects and collaborations that do not wish to use the AGPL v3 license.
- * To obtain the commercial license please contact the INESC TEC Technology Licensing Office (TLO) at info.sal@inesctec.pt
- *
- *
- */
-
 package pt.inesctec.idsappstorebackend.controllers;
 
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
@@ -211,6 +188,7 @@ public class UserController {
         }
     }
 
+    /*
     @Operation(
             summary = "User account update",
             description = "Partially update user account info.")
@@ -245,6 +223,8 @@ public class UserController {
             return new ResponseEntity<>(ResponseMessage.internalServerError(), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
+    */
+
 
     @Operation(
             summary = "User account delete",
@@ -277,28 +257,4 @@ public class UserController {
         }
     }
 
-
-    @Operation(
-            summary = "Retrieve zip codes for the authorized user.",
-            description = "Retrieves all available zip codes for the authorized user.")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "OK",
-                    content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = String.class)))),
-            @ApiResponse(responseCode = "401", description = "Unauthorized"),
-            @ApiResponse(responseCode = "403", description = "Forbidden",
-                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ResponseMessage.class))),
-            @ApiResponse(responseCode = "500", description = "Internal Server Error",
-                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ResponseMessage.class)))
-    })
-    @GetMapping(USERS_PATH_ZIP_CODES)
-    public ResponseEntity<?> getAllZipCodes(@Parameter(description = "Bearer Token") @RequestHeader(name = "Authorization") String token,
-                                            @Parameter(description = "Code of the country for which recommendations will be retrieved.") @RequestParam(name= "countryCode", required = false) String countryCode) {
-        try {
-            return new ResponseEntity<>(userService.findAllZipCodes(token, countryCode), HttpStatus.OK);
-        } catch (AuthException e) {
-            return new ResponseEntity<>(ResponseMessage.forbidden(), HttpStatus.FORBIDDEN);
-        } catch (Exception e) {
-            return new ResponseEntity<>(ResponseMessage.internalServerError(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
-    }
 }

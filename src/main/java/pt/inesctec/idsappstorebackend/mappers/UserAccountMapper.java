@@ -5,10 +5,6 @@ import org.springframework.stereotype.Component;
 import pt.inesctec.idsappstorebackend.entities.UserAccount;
 import pt.inesctec.idsappstorebackend.models.AuthDTO;
 import pt.inesctec.idsappstorebackend.models.UserAccountDTO;
-import pt.inesctec.idsappstorebackend.models.UserRecommendationDTO;
-
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
