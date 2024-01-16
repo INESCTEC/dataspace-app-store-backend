@@ -25,7 +25,7 @@ public class AppStore {
     @GeneratedValue
     @JdbcTypeCode(SqlTypes.CHAR)
     @Column(length = 36, columnDefinition = "varchar", nullable = false, updatable = false)
-    private UUID appStoreId;
+    private String appStoreId;
     private String description;
 
     @Version

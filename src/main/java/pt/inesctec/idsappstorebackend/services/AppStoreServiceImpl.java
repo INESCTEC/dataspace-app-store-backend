@@ -9,6 +9,7 @@ import pt.inesctec.idsappstorebackend.repositories.AppStoreRepository;
 import pt.inesctec.idsappstorebackend.entities.AppStore;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +26,10 @@ public class AppStoreServiceImpl implements AppStoreService{
         this.appStoreRepository.save(appStore);
 
         return appStore;
+    }
+
+    public void deleteAppStoreInstance(String storeId){
+        this.appStoreRepository.deleteById(storeId);
     }
 
 
