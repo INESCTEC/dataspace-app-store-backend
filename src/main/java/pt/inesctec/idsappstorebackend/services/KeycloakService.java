@@ -2,6 +2,8 @@ package pt.inesctec.idsappstorebackend.services;
 
 import org.keycloak.admin.client.resource.*;
 import org.keycloak.representations.idm.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import pt.inesctec.idsappstorebackend.exceptions.AuthException;
 import pt.inesctec.idsappstorebackend.utils.Hash;
 import lombok.RequiredArgsConstructor;
@@ -195,4 +197,10 @@ public class KeycloakService implements IDPService {
             throw new AuthException();
         }
     }
+
+    public String getUserIdByAuthenticationPrincipal(Jwt principal){
+        return principal.getSubject();
+    }
+
+
 }

@@ -33,7 +33,6 @@ public class UserController {
     public static final String USERS_CHANGE_PASSWORD_PATH = "${base-path}/users/change-password";
     public static final String USERS_PATH_ID = USERS_PATH + "/{userId}";
     public static final String USERS_PATH_ZIP_CODES = USERS_PATH + "/zip-codes";
-    public static final String USERS_RECOMMENDATIONS_PATH = USERS_PATH_ID + "/recommendations";
     public static final String USERS_SIGNUP_PATH = USERS_PATH + "/signup";
     public static final String USERS_LOGIN_PATH = USERS_PATH + "/login";
 

@@ -30,13 +30,6 @@ public class UserAccount {
     private String zipCode;
     private LocalDateTime loginDate;
 
-    @Builder.Default
-    @ElementCollection(targetClass = String.class, fetch = FetchType.EAGER)
-    @CollectionTable(name = "user_account_device", joinColumns = @JoinColumn(name = "user_account_id"))
-    @Column(name = "device", nullable = false)
-    private Set<String> devices = new HashSet<>();
-
-
     @Version
     private Integer version;
 

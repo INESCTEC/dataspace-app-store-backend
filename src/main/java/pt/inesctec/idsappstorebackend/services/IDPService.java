@@ -1,5 +1,6 @@
 package pt.inesctec.idsappstorebackend.services;
 
+import org.springframework.security.oauth2.jwt.Jwt;
 import pt.inesctec.idsappstorebackend.exceptions.AuthException;
 
 public interface IDPService {
@@ -17,4 +18,8 @@ public interface IDPService {
     void validateClient(String token, boolean restricted) throws AuthException;
 
     void deleteByUsername(String username) throws AuthException;
+
+     String getUserIdByAuthenticationPrincipal(Jwt principal);
+
+
 }
