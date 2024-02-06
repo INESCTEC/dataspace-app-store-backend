@@ -1,6 +1,21 @@
 package pt.inesctec.idsappstorebackend.services;
 
-public interface NotificationService {
+import pt.inesctec.idsappstorebackend.entities.Notification;
+import pt.inesctec.idsappstorebackend.entities.UserAccount;
+import pt.inesctec.idsappstorebackend.models.NotificationInputDTO;
 
-    void sendNotification(String pushNotificationsToken, String title, String body);
+import java.util.List;
+import java.util.UUID;
+
+public interface NotificationService {
+    public void createUserNotification(String userAccount, NotificationInputDTO notificationInputDTO);
+
+    public int markAsReadUserNotification(String userAccount, UUID notificationId) ;
+
+    public void removeUserNotification(UUID notificationId);
+
+    public List<Notification> getAllNotificationsfromUser(String userAccount);
+
+
+
 }
