@@ -48,6 +48,9 @@ public class App {
     //to which connector was the App assembled
     private String builtForConnector;
 
+    //target version for the connector reference implementation
+    private double connectorVersion;
+
     //the URL where the public specification will be available
     private String openAPIURL;
 

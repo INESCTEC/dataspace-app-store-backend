@@ -66,7 +66,9 @@ public class AppStoreController {
     public ResponseEntity<?> deleteStore(@Parameter(in = ParameterIn.HEADER, name = "Authorization",
             description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String ignored, @RequestParam(name = "storeId") String storeId){
         appStoreService.deleteAppStoreInstance(storeId);
-        return new ResponseEntity<>(ResponseMessage.created(), HttpStatus.OK);
+        ResponseMessage msg = ResponseMessage.ok();
+        msg.setMessage("App Store instance deleted. "+storeId);
+        return new ResponseEntity<>(msg,HttpStatus.OK);
     }
 
 }

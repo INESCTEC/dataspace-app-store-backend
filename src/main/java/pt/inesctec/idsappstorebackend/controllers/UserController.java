@@ -5,6 +5,8 @@ import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import pt.inesctec.idsappstorebackend.exceptions.*;
 import pt.inesctec.idsappstorebackend.models.*;
 import pt.inesctec.idsappstorebackend.services.UserService;
@@ -38,6 +40,8 @@ public class UserController {
 
     private final UserService userService;
 
+    private static final Logger LOG = LoggerFactory.getLogger(UserController.class);
+
     @Operation(
             summary = "Creates a new user account record.",
             description = "Create a new user account.")
@@ -60,6 +64,7 @@ public class UserController {
         } catch (EmailAlreadyExistsException | InvalidEmailException | WeakPasswordException e) {
             return new ResponseEntity<>(new ResponseMessage(e.getMessage()), HttpStatus.BAD_REQUEST);
         } catch (Exception e) {
+            LOG.error("Exception on user controller: "+e);
             return new ResponseEntity<>(ResponseMessage.internalServerError(), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }

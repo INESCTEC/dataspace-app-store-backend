@@ -10,4 +10,6 @@ import lombok.extern.jackson.Jacksonized;
 public class AuthDTO {
     private String email;
     private String password;
+    private String name;
+    private String surname;
 }

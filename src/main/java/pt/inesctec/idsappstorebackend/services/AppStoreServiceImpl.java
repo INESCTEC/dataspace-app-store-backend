@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import pt.inesctec.idsappstorebackend.entities.App;
 import pt.inesctec.idsappstorebackend.models.AppStoreDTO;
 import pt.inesctec.idsappstorebackend.repositories.AppStoreRepository;
 import pt.inesctec.idsappstorebackend.entities.AppStore;
@@ -31,6 +32,7 @@ public class AppStoreServiceImpl implements AppStoreService{
     public void deleteAppStoreInstance(String storeId){
         this.appStoreRepository.deleteById(storeId);
     }
+
 
 
 }

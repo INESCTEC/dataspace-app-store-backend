@@ -12,8 +12,7 @@ import java.util.UUID;
 @Jacksonized
 @Builder
 @Data
-public class AppDTO {
-
+public class AppCreateDTO {
 
     //Description of the app characteristics - intentions.
     private String description;
@@ -27,15 +26,12 @@ public class AppDTO {
     //to which connector was the App assembled
     private String builtForConnector;
 
+    private double connectorVersion;
+
     //the URL where the public specification will be available
     private String openAPIURL;
 
-    //user that owns this app
-    private String fkOwnerUserAccount;
-
-    //App store instance where this app belongs
-    private UUID fkAppStoreId;
-
+    @Version
     private Integer version;
 
 }

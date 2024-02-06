@@ -64,7 +64,7 @@ UserServiceJPA implements UserService {
         }
 
         userDeletedDataRepository.deleteByEmail(auth.getEmail());
-        IDPService.createUser(auth.getEmail(), auth.getPassword());
+        IDPService.createUser(auth.getEmail(), auth.getPassword(), auth.getName(), auth.getSurname());
 
         String token = Hash.sha512(auth.getEmail());
         emailService.sendVerificationEmail(auth.getEmail(), token);

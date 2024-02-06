@@ -50,11 +50,13 @@ public class KeycloakService implements IDPService {
     private final Keycloak keycloak;
 
     @Override
-    public void createUser(String email, String password) throws Exception {
+    public void createUser(String email, String password, String givenname, String surname) throws Exception {
         try {
             UserRepresentation userRepresentation = new UserRepresentation();
             userRepresentation.setUsername(email);
             userRepresentation.setEmail(email);
+            userRepresentation.setFirstName(givenname);
+            userRepresentation.setLastName(surname);
             userRepresentation.setEnabled(false);
 
             RealmResource realmResource = keycloak.realm(energyRealm);
@@ -161,15 +163,15 @@ public class KeycloakService implements IDPService {
         }
     }
 
-    private boolean validateClient(String clientId, String token, boolean restricted) {
-        try (Keycloak recommenderKeycloak = KeycloakBuilder.builder()
+    public boolean validateClient(String clientId, String token, boolean restricted) {
+        try (Keycloak appStoreKeycloak = KeycloakBuilder.builder()
                 .serverUrl(authServerUrl)
                 .grantType(OAuth2Constants.CLIENT_CREDENTIALS)
                 .realm(energyRealm)
                 .clientId(clientId)
                 .clientSecret(token.split(" ")[1])
                 .build()) {
-            String ignored = recommenderKeycloak.tokenManager().getAccessTokenString();
+            String ignored = appStoreKeycloak.tokenManager().getAccessTokenString();
 
             if (restricted) {
                 RealmResource realmResource = keycloak.realm(energyRealm);
