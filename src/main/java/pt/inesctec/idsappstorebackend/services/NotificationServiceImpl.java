@@ -4,42 +4,64 @@ import lombok.RequiredArgsConstructor;
 import okhttp3.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import pt.inesctec.idsappstorebackend.entities.Notification;
+import pt.inesctec.idsappstorebackend.entities.UserAccount;
+import pt.inesctec.idsappstorebackend.models.NotificationInputDTO;
+import pt.inesctec.idsappstorebackend.repositories.NotificationRepository;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class NotificationServiceImpl implements NotificationService {
 
-    private static final String EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
-    private static final MediaType JSON = MediaType.get("application/json");
-    private static final Logger LOG = LoggerFactory.getLogger(NotificationServiceImpl.class);
+    @Autowired
+    NotificationRepository notificationRepository;
 
-    private final OkHttpClient httpClient = new OkHttpClient();
+    UserService userService;
+    EmailService emailService;
 
     @Override
-    public void sendNotification(String pushNotificationsToken, String title, String body) {
-        String json = String.format("{\"to\": \"%s\", \"title\": \"%s\", \"body\": \"%s\"}",
-                pushNotificationsToken, title, body);
-        RequestBody requestBody = RequestBody.create(json, JSON);
-        Request request = new Request.Builder()
-                .url(EXPO_PUSH_URL)
-                .post(requestBody)
-                .addHeader("Accept", "application/json")
-                .addHeader("Content-Type", "application/json")
-                .build();
-
-        try (Response response = httpClient.newCall(request).execute()) {
-            if (!response.isSuccessful()) {
-                LOG.debug("Failed to send push notification. Response code: " + response.code());
-            }
-
-            if (response.body() != null) {
-                LOG.debug("Push notification sent successfully. Response: " + response.body().string());
-            }
-        } catch (IOException e) {
-            LOG.debug(e.getMessage());
+    public void createUserNotification(String userAccount, NotificationInputDTO notificationInputDTO) {
+        if(userAccount !=null){
+            Notification notification = new Notification();
+            notification.setMessage(notificationInputDTO.getMessage());
+            notification.setType(notificationInputDTO.getType());
+            notification.setRead(false);
+            notification.setRegDate(LocalDateTime.now());
+            notification.setFkUser(userAccount);
+            notification.setAppId(notificationInputDTO.getAppId());
+            this.notificationRepository.save(notification);
         }
+    }
+
+    @Override
+    public int markAsReadUserNotification(String userAccount, UUID notificationId) {
+        Notification notification = this.notificationRepository.findByNotificationId(notificationId);
+        if(notification!= null && notification.getFkUser().equals(userAccount)){
+            notification.setRead(true);
+            this.notificationRepository.save(notification);
+            return 200;
+        }
+        else{
+            return 404;
+        }
+
+    }
+
+    @Override
+    public void removeUserNotification(UUID notificationId) {
+        this.notificationRepository.deleteByNotificationId(notificationId);
+
+    }
+
+    @Override
+    public List<Notification> getAllNotificationsfromUser(String userAccount) {
+        return this.notificationRepository.findByFkUser(userAccount);
     }
 }

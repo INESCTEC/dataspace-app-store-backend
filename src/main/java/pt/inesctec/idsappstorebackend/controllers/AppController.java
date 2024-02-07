@@ -15,10 +15,8 @@ import pt.inesctec.idsappstorebackend.exceptions.AuthException;
 import pt.inesctec.idsappstorebackend.models.AppCreateDTO;
 import pt.inesctec.idsappstorebackend.services.AppServiceImpl;
 import pt.inesctec.idsappstorebackend.services.IDPService;
-import pt.inesctec.idsappstorebackend.utils.AppPaths;
+import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
 import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
-
-import java.util.UUID;
 
 @CrossOrigin
 @RequiredArgsConstructor
@@ -31,7 +29,7 @@ public class AppController {
     private static final Logger LOG = LoggerFactory.getLogger(AppController.class);
 
 
-    @PostMapping(AppPaths.APP_PATH)
+    @PostMapping(AppStorePaths.APP_PATH)
     public ResponseEntity<?> newApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @RequestBody AppCreateDTO appDTO) throws AuthException {
         String userAccount = idp.getUserIdByAuthenticationPrincipal(principal);
         App app = appService.createApp(appDTO, userAccount,appStoreId);
@@ -47,7 +45,7 @@ public class AppController {
     }
 
 
-    @GetMapping(AppPaths.APP_PATH_ID)
+    @GetMapping(AppStorePaths.APP_PATH_ID)
     public ResponseEntity<?> getApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId) throws AuthException{
         String userAccount = idp.getUserIdByAuthenticationPrincipal(principal);
         App app = this.appService.getApp(appId);
@@ -63,7 +61,7 @@ public class AppController {
         return ret;
     }
 
-    @DeleteMapping(AppPaths.APP_PATH_ID)
+    @DeleteMapping(AppStorePaths.APP_PATH_ID)
     public ResponseEntity<?> removeApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId){
         String userAccount = idp.getUserIdByAuthenticationPrincipal(principal);
         App app = this.appService.getApp(appId);

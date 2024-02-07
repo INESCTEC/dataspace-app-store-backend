@@ -38,4 +38,7 @@ public class UserAccount {
 
     @UpdateTimestamp
     private LocalDateTime updateDate;
+
+    @OneToMany(mappedBy = "fkUser", cascade = CascadeType.ALL)
+    private List<Notification> notifications;
 }
