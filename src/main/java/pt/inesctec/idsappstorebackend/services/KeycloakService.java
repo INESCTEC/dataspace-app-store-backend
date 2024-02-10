@@ -204,5 +204,8 @@ public class KeycloakService implements IDPService {
         return principal.getSubject();
     }
 
+    public String getUserEmailByAuthenticationPrincipal(Jwt principal){
+        return principal.getSubject();
+    }
 
 }

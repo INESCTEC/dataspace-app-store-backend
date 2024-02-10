@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -24,16 +25,16 @@ import java.util.UUID;
 @RestController
 public class NotificationController {
 
+    @Autowired
     private NotificationService notificationService;
     private final IDPService idp;
 
     private static final Logger LOG = LoggerFactory.getLogger(AppController.class);
 
     @PostMapping(AppStorePaths.NOTIFICATION_PATH+ "/create")
-    public ResponseEntity<?> createNotification(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @RequestBody NotificationInputDTO notificationInputDTO){
-        String userAccount = idp.getUserIdByAuthenticationPrincipal(principal);
+    public ResponseEntity<?> createNotification(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @RequestParam("userAccount") String userAccount, @RequestBody NotificationInputDTO notificationInputDTO){
+        //String userAccount = idp.getUserIdByAuthenticationPrincipal(principal);
         this.notificationService.createUserNotification(userAccount,notificationInputDTO);
-
         return ResponseEntity.ok("Notification created for user "+userAccount);
     }
 
@@ -43,7 +44,7 @@ public class NotificationController {
 
         List<Notification> notificationList = this.notificationService.getAllNotificationsfromUser(userAccount);
         if(notificationList.isEmpty()){
-            return (ResponseEntity<?>) ResponseEntity.notFound();
+            return ResponseEntity.notFound().build();
         }
         else {
             return ResponseEntity.ok(notificationList);
