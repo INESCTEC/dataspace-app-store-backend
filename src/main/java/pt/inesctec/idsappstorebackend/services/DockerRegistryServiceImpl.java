@@ -1,65 +1,136 @@
 package pt.inesctec.idsappstorebackend.services;
 
-import com.github.dockerjava.api.DockerClient;
-import com.github.dockerjava.api.async.ResultCallback;
-import com.github.dockerjava.api.command.PullImageCmd;
-import com.github.dockerjava.api.command.PullImageResultCallback;
-import com.github.dockerjava.api.command.PushImageCmd;
-import com.github.dockerjava.api.command.TagImageCmd;
-import com.github.dockerjava.api.model.AuthConfig;
+import io.github.ya_b.registry.client.RegistryClient;
+import io.github.ya_b.registry.client.image.registry.ManifestHttp;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
+import pt.inesctec.idsappstorebackend.exceptions.NotFoundException;
+import pt.inesctec.idsappstorebackend.models.DockerImageTagsDTO;
 import pt.inesctec.idsappstorebackend.models.DockerRepositoriesDTO;
-import pt.inesctec.idsappstorebackend.models.ImageDTO;
+import pt.inesctec.idsappstorebackend.services.DockerRegistryService;
+import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
+import reactor.core.publisher.Mono;
 
+import java.io.IOException;
+import java.util.Base64;
+import java.util.Optional;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
 
 @Service
 @RequiredArgsConstructor
 public class DockerRegistryServiceImpl implements DockerRegistryService {
 
-    private static final String BASE_PATH = "http://10.61.12.120:5000";
-    private static final String CATALOG_PATH = "/v2/_catalog";
+    @Value("${registry.server}")
+    private String registryServer;
 
-    private final DockerClient dockerClient;
-    private final AuthConfig dockerAuthConfig;
-
-    @Value("${docker.registry-server}")
-    private String dockerRegistryServer;
+    @Value("${registry.version}")
+    private String registryVersion;
+    @Value("${registry.auth.username}")
+    private String registryAuthUsername;
+    @Value("${registry.auth.password}")
+    private String registryAuthPassword;
 
     @Override
     public DockerRepositoriesDTO listRepositories() {
         WebClient webClient = WebClient.builder()
-                .baseUrl(BASE_PATH)
+                .baseUrl(registryServer)
                 .build();
 
         return webClient.get()
-                .uri(CATALOG_PATH)
+                .uri(registryVersion+"/"+AppStorePaths.REGISTRY_CATALOG_PATH)
+                .header("Authorization", "Basic " + Base64.getEncoder().encodeToString((registryAuthUsername + ":" + registryAuthPassword).getBytes(UTF_8)))
                 .retrieve()
                 .bodyToMono(DockerRepositoriesDTO.class)
-                .doOnError(Throwable::printStackTrace)
+                .onErrorResume(WebClientResponseException.class,
+                        ex -> ex.getStatusCode() == HttpStatus.NOT_FOUND ? Mono.error(new NotFoundException()) : Mono.error(ex))
                 .block();
     }
 
     @Override
-    public void pullImage(ImageDTO imageDTO) throws Exception {
-        PullImageCmd pullImageCmd = dockerClient
-                .pullImageCmd(dockerRegistryServer + "/" + imageDTO.getImageName() + ":" + imageDTO.getImageTag())
-                .withAuthConfig(dockerAuthConfig);
+    public DockerImageTagsDTO listTags(String imageName) {
+        WebClient webClient = WebClient.builder()
+                .baseUrl(registryServer)
+                .build();
 
-        pullImageCmd.exec(new PullImageResultCallback()).awaitCompletion();
+        return webClient.get()
+                .uri(registryVersion+"/" + imageName + AppStorePaths.REGISTRY_TAGS_PATH)
+                .header("Authorization", "Basic " + Base64.getEncoder().encodeToString((registryAuthUsername + ":" + registryAuthPassword).getBytes(UTF_8)))
+                .retrieve()
+                .bodyToMono(DockerImageTagsDTO.class)
+                .onErrorResume(WebClientResponseException.class,
+                        ex -> ex.getStatusCode() == HttpStatus.NOT_FOUND ? Mono.error(new NotFoundException()) : Mono.error(ex))
+                .block();
     }
 
     @Override
-    public void pushImage(ImageDTO imageDTO) throws Exception {
-        TagImageCmd tagImageCmd = dockerClient.tagImageCmd(imageDTO.getImageName(),
-                dockerRegistryServer + "/" + imageDTO.getImageName(), imageDTO.getImageTag());
-        tagImageCmd.exec();
+    public String getImageDigest(String imageNameAndVersion) {
+        RegistryClient.authBasic(registryServer,registryAuthUsername,registryAuthPassword);
+        String digest = "";
+        try {
+            digest = String.valueOf(RegistryClient.digest(registryServer.split("//")[1]+"/"+imageNameAndVersion).get());
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
 
-        PushImageCmd pushImageCmd =
-                dockerClient.pushImageCmd(dockerRegistryServer + "/" + imageDTO.getImageName() + ":" + imageDTO.getImageTag())
-                .withAuthConfig(dockerAuthConfig);
-        pushImageCmd.exec(new ResultCallback.Adapter<>()).awaitCompletion();
+        return digest;
+    }
+
+    @Override
+    public int deleteImage(String image, String tag){
+        RegistryClient.authBasic(registryServer,registryAuthUsername,registryAuthPassword);
+        //collecting image:tag digest
+        String digest = getImageDigest(image+":"+tag);
+        //trying to delete image and tag by the digest.
+        String url = registryServer.split("//")[1]+"/"+image+":"+tag+"@"+digest;
+        int ret = 404;
+        try {
+            RegistryClient.delete(url);
+            ret=200;
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        return ret;
+    }
+
+    @Override
+    public int pushTarImage(String imageName, String tag, String originFileURL){
+        RegistryClient.authBasic(registryServer,registryAuthUsername,registryAuthPassword);
+        int ret = HttpStatus.BAD_REQUEST.value();
+        try {
+            RegistryClient.push(originFileURL,registryServer.split("//")[1]+"/"+imageName+":"+tag);
+            ret = HttpStatus.OK.value();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        return ret;
+    }
+
+    public int pullTarImage(String imageName, String tag, String destinationFileURL){
+        RegistryClient.authBasic(registryServer,registryAuthUsername,registryAuthPassword);
+        int ret = HttpStatus.BAD_REQUEST.value();
+        try {
+            RegistryClient.pull(registryServer.split("//")[1]+"/"+imageName+":"+tag,destinationFileURL);
+            ret = HttpStatus.OK.value();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        return ret;
+    }
+
+    @Override
+    public Optional<ManifestHttp> getManifest(String imageName){
+        RegistryClient.authBasic(registryServer,registryAuthUsername,registryAuthPassword);
+        Optional<ManifestHttp> manifest = null;
+        try {
+            manifest = RegistryClient.manifest(registryServer.split("//")[1]+"/"+imageName);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        return manifest;
     }
 }

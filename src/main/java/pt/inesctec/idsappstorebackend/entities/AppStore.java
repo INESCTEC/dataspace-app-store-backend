@@ -35,5 +35,5 @@ public class AppStore {
     private LocalDateTime registrationDate;
 
     @OneToMany(mappedBy = "fkAppStoreId", cascade = CascadeType.ALL)
-    private List<App> appList = new ArrayList<>();
+    private List<App> appList;
 }

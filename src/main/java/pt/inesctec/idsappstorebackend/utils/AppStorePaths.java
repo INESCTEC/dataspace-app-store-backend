@@ -26,4 +26,13 @@ public final class AppStorePaths {
     public static final String NOTIFICATION_PATH = USERS_PATH + "/notifications";
 
     public static final String NOTIFICATION_ID = NOTIFICATION_PATH + "{notificationId}";
+
+    //Docker Registry
+    public static final String REGISTRY_PATH = "${base-path}/registry";
+    public static final String REGISTRY_CATALOG_PATH = "/_catalog";
+
+    public static final String REGISTRY_IMAGE_PATH = "/{imageName}";
+
+    public static final String REGISTRY_IMAGE_TAG_PATH = "/tags/{tag}";
+    public static final String REGISTRY_TAGS_PATH = "/tags/list";
 }
