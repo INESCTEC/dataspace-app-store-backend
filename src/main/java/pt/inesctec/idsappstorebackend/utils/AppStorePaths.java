@@ -5,6 +5,7 @@ public final class AppStorePaths {
 
     //Users
     public static final String USERS_PATH = "${base-path}/users";
+    public static final String USERS_INFO = USERS_PATH + "/user/info";
     public static final String USERS_VERIFICATION_PATH = "${base-path}/users/verification";
     public static final String USERS_FORGOT_PASSWORD_PATH = "${base-path}/users/forgot-password";
     public static final String USERS_RESET_PASSWORD_PATH = "${base-path}/users/reset-password";
@@ -19,13 +20,15 @@ public final class AppStorePaths {
     //App
     public static final String APP_PATH = STORE_PATH + "/{appStoreId}/app";
 
+    public static final String MY_APP_PATH = STORE_PATH + "/{appStoreId}/app/my-apps";
+
     public static final String APP_PATH_ID = APP_PATH + "/{appId}";
 
     //Notification
 
     public static final String NOTIFICATION_PATH = USERS_PATH + "/notifications";
 
-    public static final String NOTIFICATION_ID = NOTIFICATION_PATH + "{notificationId}";
+    public static final String NOTIFICATION_ID = NOTIFICATION_PATH + "/{notificationId}";
 
     //Docker Registry
     public static final String REGISTRY_PATH = "${base-path}/registry";

@@ -11,7 +11,7 @@ import pt.inesctec.idsappstorebackend.entities.AppStore;
 import java.util.UUID;
 
 @Repository
-public interface AppStoreRepository extends JpaRepository<AppStore, UUID> {
+public interface AppStoreRepository extends JpaRepository<AppStore, String> {
 
     AppStore findByAppStoreId(String storeId);
 

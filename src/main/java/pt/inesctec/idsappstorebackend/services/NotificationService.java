@@ -12,7 +12,7 @@ public interface NotificationService {
 
     public int markAsReadUserNotification(String userAccount, UUID notificationId) ;
 
-    public void removeUserNotification(UUID notificationId);
+    public void removeUserNotification(String notificationId);
 
     public List<Notification> getAllNotificationsfromUser(String userAccount);
 

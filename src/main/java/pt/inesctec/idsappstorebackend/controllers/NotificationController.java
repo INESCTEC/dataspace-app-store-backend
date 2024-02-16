@@ -11,6 +11,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import pt.inesctec.idsappstorebackend.entities.Notification;
+import pt.inesctec.idsappstorebackend.entities.UserAccount;
 import pt.inesctec.idsappstorebackend.models.NotificationInputDTO;
 import pt.inesctec.idsappstorebackend.services.IDPService;
 import pt.inesctec.idsappstorebackend.services.NotificationService;
@@ -40,8 +41,7 @@ public class NotificationController {
 
     @GetMapping(AppStorePaths.NOTIFICATION_PATH+ "/list_all")
     public ResponseEntity<?> listAllNotifications(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal){
-        String userAccount = idp.getUserIdByAuthenticationPrincipal(principal);
-
+        String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
         List<Notification> notificationList = this.notificationService.getAllNotificationsfromUser(userAccount);
         if(notificationList.isEmpty()){
             return ResponseEntity.notFound().build();
@@ -53,7 +53,7 @@ public class NotificationController {
 
     @PutMapping(AppStorePaths.NOTIFICATION_ID + "/mark_as_read")
     public ResponseEntity<?> markAsRead(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @RequestParam("notificationId") UUID notificationId){
-        String userAccount = idp.getUserIdByAuthenticationPrincipal(principal);
+        String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
         int ret = this.notificationService.markAsReadUserNotification(userAccount,notificationId);
         if(ret==200){
             return ResponseEntity.ok().build();
@@ -66,9 +66,8 @@ public class NotificationController {
         }
     }
 
-    @DeleteMapping(AppStorePaths.NOTIFICATION_ID + "/delete")
-    public ResponseEntity<?> deleteNotification(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @RequestParam("notificationId") UUID notificationId){
-        String userAccount = idp.getUserIdByAuthenticationPrincipal(principal);
+    @DeleteMapping(AppStorePaths.NOTIFICATION_ID)
+    public ResponseEntity<?> deleteNotification(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @RequestParam("notificationId") String notificationId){
         this.notificationService.removeUserNotification(notificationId);
         return ResponseEntity.ok().build();
 

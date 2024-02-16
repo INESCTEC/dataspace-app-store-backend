@@ -23,6 +23,6 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
 
     @Transactional
     @Modifying
-    @Query(value="delete from notification a where a.notificationId = : notificationId", nativeQuery = true)
-    void deleteByNotificationId(@Param("notificationId") UUID notificationId);
+    @Query(value="delete from notification a where a.notification_Id = :notificationId", nativeQuery = true)
+    void deleteByNotificationId(@Param("notificationId") String notificationId);
 }

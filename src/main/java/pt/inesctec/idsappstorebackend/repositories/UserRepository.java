@@ -16,6 +16,7 @@ public interface UserRepository extends JpaRepository<UserAccount, UUID> {
 
     UserAccount findByEmail(String email);
 
+    UserAccount findById(String userId);
 
     @Query(value = "SELECT email FROM user_account u WHERE u.id = :id", nativeQuery = true)
     String getEmail(@Param("id") String id);

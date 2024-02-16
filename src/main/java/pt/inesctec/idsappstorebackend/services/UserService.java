@@ -1,5 +1,6 @@
 package pt.inesctec.idsappstorebackend.services;
 
+import org.springframework.security.oauth2.jwt.Jwt;
 import pt.inesctec.idsappstorebackend.exceptions.InvalidZipCodeException;
 import pt.inesctec.idsappstorebackend.models.*;
 
@@ -27,5 +28,7 @@ public interface UserService {
     void deleteById(UUID userId) throws Exception;
 
     void deletePermanently();
+
+    NamedUserAccountDTO userInfo(Jwt principal);
 
 }

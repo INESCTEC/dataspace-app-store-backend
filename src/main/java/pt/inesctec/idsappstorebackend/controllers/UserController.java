@@ -7,8 +7,11 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import pt.inesctec.idsappstorebackend.exceptions.*;
 import pt.inesctec.idsappstorebackend.models.*;
+import pt.inesctec.idsappstorebackend.services.IDPService;
 import pt.inesctec.idsappstorebackend.services.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -30,6 +33,7 @@ import java.util.*;
 public class UserController {
 
     private final UserService userService;
+    private final IDPService idp;
     private static final Logger LOG = LoggerFactory.getLogger(UserController.class);
 
     @Operation(
@@ -235,10 +239,7 @@ public class UserController {
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = ResponseMessage.class)))
     })
     @DeleteMapping(AppStorePaths.USERS_PATH_ID)
-    public ResponseEntity<?> deleteById(@PathVariable("userId") UUID userId,
-                                           @Parameter(in = ParameterIn.HEADER, name = "Authorization",
-                                                   description = "JWT token for authentication", required = true)
-                                           @RequestHeader("Authorization") String ignored) {
+    public ResponseEntity<?> deleteById(@PathVariable("userId") UUID userId, @Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String ignored) {
         try {
             userService.deleteById(userId);
             return new ResponseEntity<>(new ResponseMessage("User deleted successfully"), HttpStatus.NO_CONTENT);
@@ -249,6 +250,14 @@ public class UserController {
         } catch (Exception e) {
             return new ResponseEntity<>(ResponseMessage.internalServerError(), HttpStatus.INTERNAL_SERVER_ERROR);
         }
+    }
+
+    @GetMapping(AppStorePaths.USERS_INFO)
+    public ResponseEntity<?> userinfo(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal) {
+        NamedUserAccountDTO namedUserAccountDTO = this.userService.userInfo(principal);
+        namedUserAccountDTO.setAccessToken(principal.getSubject());
+
+        return ResponseEntity.ok(namedUserAccountDTO);
     }
 
 }
