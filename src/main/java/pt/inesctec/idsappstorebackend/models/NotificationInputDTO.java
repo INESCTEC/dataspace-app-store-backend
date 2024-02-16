@@ -26,6 +26,6 @@ import java.util.UUID;
 public class NotificationInputDTO {
 
     private String message;
-    private UUID appId;
+    private String appId;
     private String type;
 }

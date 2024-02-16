@@ -133,4 +133,8 @@ public class DockerRegistryServiceImpl implements DockerRegistryService {
         }
         return manifest;
     }
+
+    public String getRegistryServerNoProtocol() {
+        return registryServer.split("//")[1];
+    }
 }

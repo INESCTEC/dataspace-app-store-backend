@@ -5,6 +5,7 @@ import org.keycloak.representations.idm.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import pt.inesctec.idsappstorebackend.exceptions.AuthException;
+import pt.inesctec.idsappstorebackend.models.NamedUserAccountDTO;
 import pt.inesctec.idsappstorebackend.utils.Hash;
 import lombok.RequiredArgsConstructor;
 import org.keycloak.OAuth2Constants;
@@ -17,10 +18,7 @@ import org.keycloak.representations.AccessTokenResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -137,6 +135,7 @@ public class KeycloakService implements IDPService {
             Configuration configuration = new Configuration(authServerUrl, energyRealm, backendClient, clientCredentials, null);
             AuthzClient authzClient = AuthzClient.create(configuration);
             AccessTokenResponse response = authzClient.obtainAccessToken(email, password);
+
             return response.getToken();
         } catch (Exception e) {
             throw new AuthException();
@@ -205,7 +204,33 @@ public class KeycloakService implements IDPService {
     }
 
     public String getUserEmailByAuthenticationPrincipal(Jwt principal){
-        return principal.getSubject();
+        RealmResource realmResource = keycloak.realm(energyRealm);
+        UsersResource usersResource = realmResource.users();
+
+        for(UserRepresentation user : usersResource.list().toArray(new UserRepresentation[0])){
+            if(user.getId().equals(principal.getSubject()))
+                return user.getEmail();
+        }
+
+        return null;
+    }
+
+    public NamedUserAccountDTO getUserInfo(Jwt principal){
+        RealmResource realmResource = keycloak.realm(energyRealm);
+        UsersResource usersResource = realmResource.users();
+
+        UserRepresentation userRepresentation = null;
+        for(UserRepresentation user : usersResource.list().toArray(new UserRepresentation[0])){
+            if(user.getId().equals(principal.getSubject()))
+                 userRepresentation = user;
+        }
+
+        NamedUserAccountDTO namedUserAccountDTO = NamedUserAccountDTO.builder().build();
+        namedUserAccountDTO.setLastName(userRepresentation.getLastName());
+        namedUserAccountDTO.setFirstName(userRepresentation.getFirstName());
+        namedUserAccountDTO.setEmail(userRepresentation.getEmail());
+
+        return namedUserAccountDTO;
     }
 
 }

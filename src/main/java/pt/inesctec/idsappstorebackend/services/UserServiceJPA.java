@@ -2,10 +2,12 @@ package pt.inesctec.idsappstorebackend.services;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.nimbusds.jwt.JWT;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import pt.inesctec.idsappstorebackend.entities.*;
@@ -36,6 +38,7 @@ UserServiceJPA implements UserService {
     private final IDPService IDPService;
     private final EmailService emailService;
     private final NotificationService notificationService;
+    private final IDPService idp;
 
     @Value("${users.days-to-remove}")
     private int daysToRemove;
@@ -168,10 +171,6 @@ UserServiceJPA implements UserService {
         LOG.info(message + ": " + email);
     }
 
-    public boolean isZipCodeValid(String zipCode) {
-        return Pattern.matches("(^\\d{4}-\\d{3}$)", zipCode);
-    }
-
     public void verifyEmail(String token, String email) throws Exception {
         IDPService.verifyEmail(token, email);
     }
@@ -206,6 +205,16 @@ UserServiceJPA implements UserService {
         return Pattern.compile("^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z]).{8,48}$")
                 .matcher(password)
                 .matches();
+    }
+
+    public NamedUserAccountDTO userInfo(Jwt principal){
+        String accountEmail = this.idp.getUserEmailByAuthenticationPrincipal(principal);
+        UserAccount userAccount = this.userRepository.findByEmail(accountEmail);
+        NamedUserAccountDTO namedUserAccountDTO = this.idp.getUserInfo(principal);
+        namedUserAccountDTO.setCreatedDate(userAccount.getCreatedDate());
+        namedUserAccountDTO.setUpdateDate(userAccount.getUpdateDate());
+
+        return namedUserAccountDTO;
     }
 
 }

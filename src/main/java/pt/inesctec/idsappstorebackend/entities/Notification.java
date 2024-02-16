@@ -55,7 +55,7 @@ public class Notification {
     private String fkUser;
 
     @Column
-    private UUID appId;
+    private String appId;
 
     @Column
     private String type;

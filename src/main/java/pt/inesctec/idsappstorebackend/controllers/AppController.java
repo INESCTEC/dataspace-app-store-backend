@@ -18,6 +18,9 @@ import pt.inesctec.idsappstorebackend.services.IDPService;
 import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
 import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
 
+import java.util.List;
+import java.util.UUID;
+
 @CrossOrigin
 @RequiredArgsConstructor
 @RestController
@@ -63,7 +66,6 @@ public class AppController {
 
     @DeleteMapping(AppStorePaths.APP_PATH_ID)
     public ResponseEntity<?> removeApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId){
-        String userAccount = idp.getUserIdByAuthenticationPrincipal(principal);
         App app = this.appService.getApp(appId);
         if(app!=null){
             this.appService.deleteApp(appId);
@@ -73,6 +75,28 @@ public class AppController {
         }
         else{
             return ResponseEntity.notFound().build();
+        }
+    }
+
+
+    @GetMapping(AppStorePaths.APP_PATH+"/all")
+    public ResponseEntity<List<App>> getAllApps(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId){
+        List<App> appList = this.appService.getAllApps(appStoreId);
+        if(appList.isEmpty())
+            return ResponseEntity.notFound().build();
+        else{
+            return ResponseEntity.ok(appList);
+        }
+    }
+
+    @GetMapping(AppStorePaths.MY_APP_PATH)
+    public ResponseEntity<List<App>> getAllUserApps(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal){
+        String userAccount = idp.getUserIdByAuthenticationPrincipal(principal);
+        List<App> appList = this.appService.getUserApps(userAccount);
+        if(appList.isEmpty())
+            return ResponseEntity.notFound().build();
+        else{
+            return ResponseEntity.ok(appList);
         }
     }
 

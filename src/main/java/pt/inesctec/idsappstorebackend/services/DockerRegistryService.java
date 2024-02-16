@@ -21,4 +21,6 @@ public interface DockerRegistryService {
     public int pullTarImage(String imageName, String tag, String destinationFileURL);
 
     public Optional<ManifestHttp> getManifest(String imageName);
+
+    public String getRegistryServerNoProtocol();
 }

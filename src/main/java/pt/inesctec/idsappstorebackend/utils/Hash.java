@@ -6,7 +6,7 @@ import java.security.NoSuchAlgorithmException;
 
 public final class Hash {
 
-    public static final String SALT = "InTerCONNect2023!";
+    public static final String SALT = "Enershare2024!";
 
     public static String sha512(String s) throws NoSuchAlgorithmException {
         MessageDigest messageDigest = MessageDigest.getInstance("SHA-512");
