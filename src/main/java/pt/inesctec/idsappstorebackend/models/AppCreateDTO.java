@@ -1,13 +1,8 @@
 package pt.inesctec.idsappstorebackend.models;
 
-import jakarta.persistence.Version;
 import lombok.Builder;
 import lombok.Data;
 import lombok.extern.jackson.Jacksonized;
-import org.hibernate.annotations.CreationTimestamp;
-
-import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Jacksonized
 @Builder
@@ -30,8 +25,5 @@ public class AppCreateDTO {
 
     //the URL where the public specification will be available
     private String openAPIURL;
-
-    @Version
-    private Integer version;
 
 }

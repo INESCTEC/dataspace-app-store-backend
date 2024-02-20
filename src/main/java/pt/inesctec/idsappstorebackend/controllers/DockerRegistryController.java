@@ -1,9 +1,6 @@
 package pt.inesctec.idsappstorebackend.controllers;
 
-import io.github.ya_b.registry.client.RegistryClient;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,14 +10,11 @@ import pt.inesctec.idsappstorebackend.services.DockerRegistryService;
 import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
 import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
 
-import java.io.IOException;
-import java.util.List;
 
 @CrossOrigin
 @RestController
 @RequiredArgsConstructor
 public class DockerRegistryController {
-    private static final Logger LOG = LoggerFactory.getLogger(DockerRegistryController.class);
 
     @Autowired
     private final DockerRegistryService dockerRegistryService;
@@ -45,22 +39,6 @@ public class DockerRegistryController {
         } catch (Exception e) {
             return new ResponseEntity<>(ResponseMessage.internalServerError(), HttpStatus.INTERNAL_SERVER_ERROR);
         }
-    }
-
-
-    //ADDED FOR RGISTRY CLIENT TESTING PURPOSES
-    @GetMapping(AppStorePaths.REGISTRY_PATH+"/tags")
-    public ResponseEntity<?> testEndpointTags(@RequestParam(name="image") String image) {
-        RegistryClient.authBasic("localhost:65000","admin","123456");
-        List<String> tags;
-        try {
-            tags = RegistryClient.tags(image);
-
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-
-        return ResponseEntity.ok(tags);
     }
 
     @GetMapping(AppStorePaths.REGISTRY_PATH+"/digest")
