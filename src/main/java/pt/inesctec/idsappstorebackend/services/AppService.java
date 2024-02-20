@@ -2,19 +2,26 @@ package pt.inesctec.idsappstorebackend.services;
 
 import pt.inesctec.idsappstorebackend.entities.App;
 import pt.inesctec.idsappstorebackend.models.AppCreateDTO;
+import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
 
 import java.util.List;
-import java.util.UUID;
 
 public interface AppService {
 
-    App createApp(AppCreateDTO appDTO, String userAccount,String appStoreId);
+    int createApp(AppCreateDTO appDTO, String userAccount,String appStoreId);
+
+    int createAppVersion(String appID, AppVersionDTO appVersionDTO);
 
     void deleteApp(String appID);
 
-    public App getApp(String appId);
+    void deleteAppVersion(String appID, String version);
 
-    public List<App> getUserApps(String userID);
+    App getApp(String appId);
 
-    public List<App> getAllApps(String appStoreId);
+    List<App> getUserApps(String userID);
+
+    List<App> getAllApps(String appStoreId);
+
+
+
 }

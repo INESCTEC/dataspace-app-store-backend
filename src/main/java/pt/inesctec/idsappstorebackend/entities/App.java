@@ -10,7 +10,6 @@ import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.UUID;
 
 @Getter
 @Setter
@@ -67,9 +66,7 @@ public class App {
     @Column
     private String registryBaseURL;
 
-    //Certification status / level of one app
-    @Column
-    private String certificationStatus;
+
 
     //user that owns this app
     @Column
@@ -77,10 +74,12 @@ public class App {
 
     //App store instance where this app belongs
     private String fkAppStoreId;
-    @Version
-    private Integer version;
 
     @OneToMany(mappedBy = "fkAppId", cascade = CascadeType.ALL)
-    private List<AppVersion> appList;
+    private List<AppVersion> appVersionList;
+
+    public void addAppVersion(AppVersion appVersion){
+        this.appVersionList.add(appVersion);
+    }
 
 }
