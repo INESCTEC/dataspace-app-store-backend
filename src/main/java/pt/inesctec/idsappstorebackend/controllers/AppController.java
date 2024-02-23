@@ -1,5 +1,7 @@
 package pt.inesctec.idsappstorebackend.controllers;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import lombok.RequiredArgsConstructor;
@@ -17,12 +19,16 @@ import pt.inesctec.idsappstorebackend.exceptions.AuthException;
 import pt.inesctec.idsappstorebackend.models.AppCreateDTO;
 import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
 import pt.inesctec.idsappstorebackend.models.UploadFileResponseDTO;
+import pt.inesctec.idsappstorebackend.models.ids.MetaDataBrokerFullDTO;
+import pt.inesctec.idsappstorebackend.models.ids.SelfDescriptionDTO;
 import pt.inesctec.idsappstorebackend.services.AppServiceImpl;
 import pt.inesctec.idsappstorebackend.services.FileStorageService;
 import pt.inesctec.idsappstorebackend.services.IDPService;
+import pt.inesctec.idsappstorebackend.services.TSGConnectorService;
 import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
 import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @CrossOrigin
@@ -33,6 +39,7 @@ public class AppController {
     private final AppServiceImpl appService;
     private final IDPService idp;
     private final FileStorageService fileStorageService;
+    private final TSGConnectorService tsgConnectorService;
 
     private static final Logger LOG = LoggerFactory.getLogger(AppController.class);
 
@@ -152,6 +159,16 @@ public class AppController {
         return new UploadFileResponseDTO(fileName, fileDownloadUri,
                 file.getContentType(), file.getSize());
     }
+
+    @GetMapping(AppStorePaths.TEST_ENDPOINT)
+    public ResponseEntity<?> testEndpoint(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal){
+        //List<MetaDataBrokerFullDTO> metaDataBrokerFullDTOList = tsgConnectorService.getMetadataBrokerFullContext();
+        SelfDescriptionDTO selfDescriptionDTO = tsgConnectorService.getConnectorSelfDescription();
+
+        return ResponseEntity.ok(selfDescriptionDTO);
+
+    }
+
 
 
 }

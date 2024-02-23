@@ -42,4 +42,11 @@ public final class AppStorePaths {
 
     public static final String REGISTRY_IMAGE_TAG_PATH = "/tags/{tag}";
     public static final String REGISTRY_TAGS_PATH = "/tags/list";
+
+    //IDS Connector
+
+    public static final String IDS_CONNECTOR_SELF_DESCRIPTION = "/selfdescription";
+
+    //TESTS
+    public static final String TEST_ENDPOINT = "${base-path}/test";
 }
