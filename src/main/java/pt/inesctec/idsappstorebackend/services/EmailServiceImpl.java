@@ -37,14 +37,14 @@ public class EmailServiceImpl implements EmailService {
     public void sendVerificationEmail(String to, String token) throws Exception {
         String content = loadTemplate(EMAIL_VERIFICATION_TEMPLATE);
         content = content.replace(LINK_LITERAL, verificationPath + "?token=" + token + "&email=" + to);
-        sendEmail(from, to, "Wattchr - Verificação da conta", content);
+        sendEmail(from, to, "IDS App Store - Account verification", content);
     }
 
     @Override
     public void sendForgotPasswordEmail(String to, String token) throws Exception {
         String content = loadTemplate(FORGOT_PASSWORD_TEMPLATE);
         content = content.replace(LINK_LITERAL, resetPasswordPath + "?token=" + token + "&email=" + to);
-        sendEmail(from, to, "Wattchr - Nova palavra pass", content);
+        sendEmail(from, to, "IDS App Store - New Password", content);
     }
 
     private String loadTemplate(String path) throws IOException {
