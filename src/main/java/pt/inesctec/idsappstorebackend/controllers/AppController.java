@@ -19,6 +19,7 @@ import pt.inesctec.idsappstorebackend.exceptions.AuthException;
 import pt.inesctec.idsappstorebackend.models.AppCreateDTO;
 import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
 import pt.inesctec.idsappstorebackend.models.UploadFileResponseDTO;
+import pt.inesctec.idsappstorebackend.models.ids.ConnectorResourcesDTO;
 import pt.inesctec.idsappstorebackend.models.ids.MetaDataBrokerFullDTO;
 import pt.inesctec.idsappstorebackend.models.ids.SelfDescriptionDTO;
 import pt.inesctec.idsappstorebackend.services.AppServiceImpl;
@@ -164,8 +165,8 @@ public class AppController {
     public ResponseEntity<?> testEndpoint(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal){
         //List<MetaDataBrokerFullDTO> metaDataBrokerFullDTOList = tsgConnectorService.getMetadataBrokerFullContext();
         //SelfDescriptionDTO selfDescriptionDTO = tsgConnectorService.getConnectorSelfDescription();
-
-        return ResponseEntity.ok("");
+        List<ConnectorResourcesDTO> connectorResourcesDTO = tsgConnectorService.testConnectorConnection();
+        return ResponseEntity.ok(connectorResourcesDTO);
 
     }
 

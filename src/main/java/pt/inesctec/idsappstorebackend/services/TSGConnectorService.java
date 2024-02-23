@@ -13,6 +13,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import pt.inesctec.idsappstorebackend.exceptions.NotFoundException;
 
+import pt.inesctec.idsappstorebackend.models.ids.ConnectorResourcesDTO;
 import pt.inesctec.idsappstorebackend.models.ids.MetaDataBrokerFullDTO;
 
 import pt.inesctec.idsappstorebackend.models.ids.SelfDescriptionDTO;
@@ -74,7 +75,7 @@ public class TSGConnectorService {
         String json= webClient.get()
                 .uri(AppStorePaths.IDS_CONNECTOR_SELF_DESCRIPTION)
                 .accept(MediaType.APPLICATION_JSON)
-                .header("Authorization", idsAPIKey)
+                .header("Authorization", "Bearer "+idsAPIKey)
                 .retrieve()
                 .bodyToMono(String.class)
                 .onErrorResume(WebClientResponseException.class,
@@ -89,5 +90,30 @@ public class TSGConnectorService {
             throw new RuntimeException(e);
         }
         return selfDescriptionDTO;
+    }
+
+    public List<ConnectorResourcesDTO> testConnectorConnection(){
+        WebClient webClient = WebClient.builder()
+                .baseUrl(idsConnectorAdminUrl)
+                .build();
+
+        String json= webClient.get()
+                .uri("/api/resources")
+                //.accept(MediaType.APPLICATION_JSON)
+                .header("Authorization", "Bearer "+idsAPIKey)
+                .retrieve()
+                .bodyToMono(String.class)
+                .onErrorResume(WebClientResponseException.class,
+                        ex -> ex.getStatusCode() == HttpStatus.NOT_FOUND ? Mono.error(new NotFoundException()) : Mono.error(ex))
+                .block();
+
+        ObjectMapper mapper = new ObjectMapper();
+        List<ConnectorResourcesDTO> entities = new ArrayList<>();
+        try {
+            entities = mapper.readerForListOf(ConnectorResourcesDTO.class).readValue(json);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
+        return entities;
     }
 }
