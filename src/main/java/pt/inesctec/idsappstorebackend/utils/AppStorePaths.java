@@ -19,19 +19,13 @@ public final class AppStorePaths {
 
     //App
     public static final String APP_PATH = STORE_PATH + "/{appStoreId}/app";
-
     public static final String MY_APP_PATH = STORE_PATH + "/{appStoreId}/app/my-apps";
-
     public static final String APP_PATH_ID = APP_PATH + "/{appId}";
-
     public static final String APP_YAML_UPLOAD_PATH_URL = APP_PATH_ID + "/openapi";
-
     public static final String APP_VERSION_PATH_ID = APP_PATH_ID + "/v/{appVersionId}";
 
     //Notification
-
     public static final String NOTIFICATION_PATH = USERS_PATH + "/notifications";
-
     public static final String NOTIFICATION_ID = NOTIFICATION_PATH + "/{notificationId}";
 
     //Docker Registry
@@ -44,8 +38,12 @@ public final class AppStorePaths {
     public static final String REGISTRY_TAGS_PATH = "/tags/list";
 
     //IDS Connector
+    public static final String IDS_CONNECTOR_BASE_PATH = "${base-path}/ids/connector";
 
-    public static final String IDS_CONNECTOR_SELF_DESCRIPTION = "/selfdescription";
+    public static final String IDS_CONNECTOR_BASE_PATH_RESOURCES = "${base-path}/ids/connector/resources";
+    public static final String IDS_CONNECTOR_SELF_DESCRIPTION = IDS_CONNECTOR_BASE_PATH +"/selfdescription";
+
+    public static final String IDS_METADATA_BROKER_PATH = "${base-path}/ids/broker/connectors/full";
 
     //TESTS
     public static final String TEST_ENDPOINT = "${base-path}/test";
