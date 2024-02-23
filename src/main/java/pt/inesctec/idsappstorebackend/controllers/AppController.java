@@ -163,9 +163,9 @@ public class AppController {
     @GetMapping(AppStorePaths.TEST_ENDPOINT)
     public ResponseEntity<?> testEndpoint(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal){
         //List<MetaDataBrokerFullDTO> metaDataBrokerFullDTOList = tsgConnectorService.getMetadataBrokerFullContext();
-        SelfDescriptionDTO selfDescriptionDTO = tsgConnectorService.getConnectorSelfDescription();
+        //SelfDescriptionDTO selfDescriptionDTO = tsgConnectorService.getConnectorSelfDescription();
 
-        return ResponseEntity.ok(selfDescriptionDTO);
+        return ResponseEntity.ok("");
 
     }
 
