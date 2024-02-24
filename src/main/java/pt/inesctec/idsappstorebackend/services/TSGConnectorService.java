@@ -75,7 +75,7 @@ public class TSGConnectorService implements IDSService{
                 .build();
 
         String json= webClient.get()
-                .uri(AppStorePaths.IDS_CONNECTOR_SELF_DESCRIPTION)
+                .uri("/selfdescription")
                 .accept(MediaType.APPLICATION_JSON)
                 .header("Authorization", "Bearer "+idsAPIKey)
                 .retrieve()
