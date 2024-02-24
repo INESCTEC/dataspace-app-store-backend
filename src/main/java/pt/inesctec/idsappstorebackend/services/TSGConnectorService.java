@@ -2,6 +2,7 @@ package pt.inesctec.idsappstorebackend.services;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
@@ -27,7 +28,8 @@ import java.util.List;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 @Service
-public class TSGConnectorService {
+@RequiredArgsConstructor
+public class TSGConnectorService implements IDSService{
 
     @Value("${ids.metadataBroker-url}")
     private String idsBrokerURL;
