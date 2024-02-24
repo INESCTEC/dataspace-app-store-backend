@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 import pt.inesctec.idsappstorebackend.entities.App;
 import pt.inesctec.idsappstorebackend.entities.AppVersion;
 import pt.inesctec.idsappstorebackend.exceptions.NotFoundException;
-import pt.inesctec.idsappstorebackend.models.AppCreateDTO;
+import pt.inesctec.idsappstorebackend.models.AppCreateOrEditDTO;
 import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
 import pt.inesctec.idsappstorebackend.models.DockerImageTagsDTO;
 import pt.inesctec.idsappstorebackend.repositories.AppRepository;
@@ -25,7 +25,7 @@ public class AppServiceImpl implements AppService{
     private final AppVersionRepository appVersionRepository;
 
     @Override
-    public int createApp(AppCreateDTO appDTO, String userAccount, String appStoreId) {
+    public int createApp(AppCreateOrEditDTO appDTO, String userAccount, String appStoreId) {
         App appInRepo = this.appRepository.findByName(appDTO.getName());
         if(appInRepo!=null)
             return 302; //found
@@ -49,8 +49,31 @@ public class AppServiceImpl implements AppService{
     }
 
     @Override
-    public int createAppVersion(String appID, AppVersionDTO appVersionDTO) {
+    public int editApp(AppCreateOrEditDTO appDTO, String appStoreId, String requesterUser) {
+        App appInRepo = this.appRepository.findByName(appDTO.getName());
+        if(!requesterUser.equals(appInRepo.getFkOwnerUserAccount()))
+            return 403; // forbidden. Requester user does not own app.
+
+        if(appInRepo.getName()!=null && !appDTO.getName().isEmpty())
+            appInRepo.setName(appDTO.getName());
+        if(appInRepo.getBuiltForConnector()!=null && !appDTO.getBuiltForConnector().isEmpty())
+            appInRepo.setBuiltForConnector(appDTO.getBuiltForConnector());
+        if(appInRepo.getConnectorVersion()!=0 && appDTO.getConnectorVersion()!=0)
+            appInRepo.setConnectorVersion(appDTO.getConnectorVersion());
+        if(appInRepo.getDescription()!=null && !appDTO.getDescription().isEmpty())
+            appInRepo.setDescription(appDTO.getDescription());
+        if(appInRepo.getOpenAPIURL()!=null && !appDTO.getOpenAPIURL().isEmpty())
+            appInRepo.setOpenAPIURL(appDTO.getOpenAPIURL());
+        appRepository.save(appInRepo);
+        return 202;
+    }
+
+    @Override
+    public int createAppVersion(String appID, AppVersionDTO appVersionDTO, String requesterUser) {
         App appInRepo = this.appRepository.findByAppId(appID);
+        //check if user is owner of the app
+        if(!requesterUser.equals(appInRepo.getFkOwnerUserAccount()))
+            return 403; //forbiden. the requester user does not own this app.
         if(appInRepo==null)
             return 404; //found
         if(searchVersionInAppVersionList(appInRepo.getAppVersionList(),appVersionDTO.getVersion())==302)
@@ -68,10 +91,51 @@ public class AppServiceImpl implements AppService{
     }
 
     @Override
+    public int editAppVersion(String appID, String appVersionId, AppVersionDTO appVersionDTO, String requesterUser) {
+        App appInRepo = this.appRepository.findByAppId(appID);
+        AppVersion appVersionInRepo = this.appVersionRepository.findByAppVersionIdAndFkAppId(appVersionId,appID);
+        //check if user is owner of the app
+        if(!requesterUser.equals(appInRepo.getFkOwnerUserAccount()))
+            return 403; //forbiden. the requester user does not own this app.
+        if(appInRepo==null)
+            return 404; //found
+        if(appVersionInRepo.getVersion()!=null && !appVersionDTO.getVersion().isEmpty()){
+            appVersionInRepo.setVersion(appVersionDTO.getVersion());
+        }
+        if(appVersionInRepo.getVersionComments()!=null && !appVersionDTO.getVersionComments().isEmpty()){
+            appVersionInRepo.setVersionComments(appVersionDTO.getVersionComments());
+        }
+        if(appVersionInRepo.getCertificationStatus()!=null && !appVersionDTO.getCertificationStatus().isEmpty()){
+            appVersionInRepo.setCertificationStatus(appVersionDTO.getCertificationStatus());
+        }
+        this.appVersionRepository.save(appVersionInRepo);
+
+        return 202;
+    }
+
+    @Override
+    public int toggleAppVisibility(String appID, boolean visible, String requesterUser) {
+        App appInRepo = this.appRepository.findByAppId(appID);
+        //check if user is owner of the app
+        if(!requesterUser.equals(appInRepo.getFkOwnerUserAccount()))
+            return 403; //forbiden. the requester user does not own this app.
+        if(appInRepo==null)
+            return 404; //found
+        appInRepo.setVisible(visible);
+        appRepository.save(appInRepo);
+
+        return 202;
+    }
+
+    @Override
     //Deletes app and all images from the repository
-    public void deleteApp(String appID) {
+    public int deleteApp(String appID, String requesterUser) {
         //collecting app versions available
         App app = this.appRepository.findByAppId(appID);
+
+        if(!requesterUser.equals(app.getFkOwnerUserAccount())){
+            return 403; //forbiden. Requester user does not own the app being deleted.
+        }
 
         //collect all tags available in the registry for this image:
         DockerImageTagsDTO tags = null;
@@ -98,12 +162,16 @@ public class AppServiceImpl implements AppService{
             }
         }
         this.appRepository.deleteById(appID);
+
+        return 200;
     }
 
     @Override
-
-    public void deleteAppVersion(String appID,String version) {
+    public int deleteAppVersion(String appID,String version, String requesterUser) {
         App app = this.appRepository.findByAppId(appID);
+        if(!requesterUser.equals(app.getFkOwnerUserAccount())){
+            return 403; //forbidden. Requester user does not own the app being deleted.
+        }
         List<AppVersion> appVersionList = app.getAppVersionList();
         if(appVersionList!=null){
             for(AppVersion appVersion : appVersionList){
@@ -122,6 +190,7 @@ public class AppServiceImpl implements AppService{
                 }
             }
         }
+        return 200;
     }
 
     public App getApp(String appId){
@@ -164,6 +233,15 @@ public class AppServiceImpl implements AppService{
                 ret = 302;
                 break;
             }
+        }
+        return ret;
+    }
+
+    private AppVersion retrieveAppVersionFromAppList(App app, String appVersionId){
+        AppVersion ret = null;
+        for(AppVersion appVersion : app.getAppVersionList()){
+            if(appVersion.getAppVersionId().equals(appVersionId))
+                ret = appVersion;
         }
         return ret;
     }

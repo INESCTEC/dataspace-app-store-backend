@@ -66,8 +66,6 @@ public class App {
     @Column
     private String registryBaseURL;
 
-
-
     //user that owns this app
     @Column
     private String fkOwnerUserAccount;

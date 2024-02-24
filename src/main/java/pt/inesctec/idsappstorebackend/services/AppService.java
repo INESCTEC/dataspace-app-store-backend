@@ -1,20 +1,26 @@
 package pt.inesctec.idsappstorebackend.services;
 
 import pt.inesctec.idsappstorebackend.entities.App;
-import pt.inesctec.idsappstorebackend.models.AppCreateDTO;
+import pt.inesctec.idsappstorebackend.models.AppCreateOrEditDTO;
 import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
 
 import java.util.List;
 
 public interface AppService {
 
-    int createApp(AppCreateDTO appDTO, String userAccount,String appStoreId);
+    int createApp(AppCreateOrEditDTO appDTO, String userAccount, String appStoreId);
 
-    int createAppVersion(String appID, AppVersionDTO appVersionDTO);
+    int editApp(AppCreateOrEditDTO appDTO, String appStoreId, String requesterUser);
 
-    void deleteApp(String appID);
+    int createAppVersion(String appID, AppVersionDTO appVersionDTO, String requesterUser);
 
-    void deleteAppVersion(String appID, String version);
+    int editAppVersion(String appID, String appVersionId, AppVersionDTO appVersionDTO, String requesterUser);
+
+    int toggleAppVisibility(String appID, boolean visible, String requesterUser);
+
+    int deleteApp(String appID, String requesterUser);
+
+    int deleteAppVersion(String appID, String version, String requesterUser);
 
     App getApp(String appId);
 

@@ -7,7 +7,7 @@ import lombok.extern.jackson.Jacksonized;
 @Jacksonized
 @Builder
 @Data
-public class AppCreateDTO {
+public class AppCreateOrEditDTO {
 
     //Description of the app characteristics - intentions.
     private String description;

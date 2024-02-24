@@ -14,10 +14,9 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pt.inesctec.idsappstorebackend.entities.App;
 import pt.inesctec.idsappstorebackend.exceptions.AuthException;
-import pt.inesctec.idsappstorebackend.models.AppCreateDTO;
+import pt.inesctec.idsappstorebackend.models.AppCreateOrEditDTO;
 import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
 import pt.inesctec.idsappstorebackend.models.UploadFileResponseDTO;
-import pt.inesctec.idsappstorebackend.models.ids.ConnectorResourcesDTO;
 import pt.inesctec.idsappstorebackend.services.AppServiceImpl;
 import pt.inesctec.idsappstorebackend.services.FileStorageService;
 import pt.inesctec.idsappstorebackend.services.IDPService;
@@ -25,7 +24,6 @@ import pt.inesctec.idsappstorebackend.services.TSGConnectorService;
 import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
 import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @CrossOrigin
@@ -42,7 +40,7 @@ public class AppController {
 
 
     @PostMapping(AppStorePaths.APP_PATH)
-    public ResponseEntity<?> newApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @RequestBody AppCreateDTO appDTO) throws AuthException {
+    public ResponseEntity<?> newApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @RequestBody AppCreateOrEditDTO appDTO) throws AuthException {
         String userAccount = idp.getUserIdByAuthenticationPrincipal(principal);
         int reply = appService.createApp(appDTO, userAccount,appStoreId);
 
@@ -57,6 +55,20 @@ public class AppController {
         }
     }
 
+    @PatchMapping(AppStorePaths.APP_PATH)
+    public ResponseEntity<?> editApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @RequestBody AppCreateOrEditDTO appDTO) throws AuthException {
+        String userAccount = idp.getUserIdByAuthenticationPrincipal(principal);
+        int reply = appService.editApp(appDTO,appStoreId,userAccount);
+        if(reply==202){
+            return ResponseEntity.accepted().build();
+        }
+        if(reply==403){
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You do not own the app to which you are trying to create an app version.");
+        }
+        else{
+            return ResponseEntity.badRequest().body("It was not possible to create app "+appDTO.getName()+ " from: "+userAccount);
+        }
+    }
 
     @GetMapping(AppStorePaths.APP_PATH_ID)
     public ResponseEntity<?> getApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId) throws AuthException{
@@ -69,7 +81,26 @@ public class AppController {
         }
         else {
             ret = ResponseEntity.notFound().build();
-            LOG.error("[AppController] It was not possible to delete app "+ appId + " from: "+userAccount);
+            LOG.error("[AppController] It was not possible to get app "+ appId + " from: "+userAccount);
+        }
+        return ret;
+    }
+
+    @PatchMapping(AppStorePaths.APP_PATH_ID)
+    public ResponseEntity<?> toggleAppVisibility(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId, @RequestParam("AppVisible") Boolean visible) throws AuthException{
+        String userAccount = idp.getUserIdByAuthenticationPrincipal(principal);
+        int reply = this.appService.toggleAppVisibility(appId,visible,userAccount);
+
+        ResponseEntity<?> ret = null;
+        if(reply==202){
+            return ResponseEntity.accepted().build();
+        }
+
+        if(reply==403){
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You do not own the app to which you are trying to create an app version.");
+        }
+        if(reply==404){
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Corresponding app not found.");
         }
         return ret;
     }
@@ -77,28 +108,52 @@ public class AppController {
     @PostMapping(AppStorePaths.APP_PATH_ID)
     public ResponseEntity<?> createAppVersion(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId, @RequestBody AppVersionDTO appVersionDTO){
         String userAccount = idp.getUserIdByAuthenticationPrincipal(principal);
-        int reply = appService.createAppVersion(appId,appVersionDTO);
+        int reply = appService.createAppVersion(appId,appVersionDTO, userAccount);
 
         ResponseEntity<?> ret = null;
         if(reply==200){
             return ResponseEntity.ok().build();
         }
-        if(reply==404){
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Corresponding app not found.");
-        }
         if(reply==302){
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Corresponding app version exists.");
         }
+        if(reply==403){
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You do not own the app to which you are trying to create an app version.");
+        }
+        if(reply==404){
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Corresponding app not found.");
+        }
+
         else{
             return ResponseEntity.badRequest().body("It was not possible to create version "+ appVersionDTO.getVersion()+ " in app: "+appId +" by: "+ userAccount);
         }
     }
 
+    @PatchMapping(AppStorePaths.APP_VERSION_PATH_ID)
+    public ResponseEntity<?> editAppVersion(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId, @PathVariable("appVersionId") String appVersion, @RequestBody AppVersionDTO appVersionDTO){
+        String userAccount = idp.getUserIdByAuthenticationPrincipal(principal);
+        int reply = appService.editAppVersion(appId,appVersion,appVersionDTO,userAccount);
+
+        ResponseEntity<?> ret = null;
+        if(reply==202){
+            return ResponseEntity.accepted().build();
+        }
+
+        if(reply==403){
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You do not own the app to which you are trying to create an app version.");
+        }
+        if(reply==404){
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Corresponding app not found.");
+        }
+        return ret;
+    }
+
     @DeleteMapping(AppStorePaths.APP_PATH_ID)
     public ResponseEntity<?> removeApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId){
+        String userAccount = idp.getUserIdByAuthenticationPrincipal(principal);
         App app = this.appService.getApp(appId);
         if(app!=null){
-            this.appService.deleteApp(appId);
+            this.appService.deleteApp(appId,userAccount);
             ResponseMessage msg = ResponseMessage.ok();
             msg.setMessage("App instance deleted. "+appId);
             return new ResponseEntity<>(msg, HttpStatus.OK);
@@ -110,9 +165,10 @@ public class AppController {
 
     @DeleteMapping(AppStorePaths.APP_VERSION_PATH_ID)
     public ResponseEntity<?> removeAppVersion(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId, @PathVariable("appVersionId") String appVersion){
+        String userAccount = idp.getUserIdByAuthenticationPrincipal(principal);
         App app = this.appService.getApp(appId);
         if(app!=null){
-            this.appService.deleteAppVersion(appId,appVersion);
+            this.appService.deleteAppVersion(appId,appVersion,userAccount);
             ResponseMessage msg = ResponseMessage.ok();
             msg.setMessage("App Version instance deleted. "+appId);
             return new ResponseEntity<>(msg, HttpStatus.OK);
@@ -121,7 +177,6 @@ public class AppController {
             return ResponseEntity.notFound().build();
         }
     }
-
 
     @GetMapping(AppStorePaths.APP_PATH+"/all")
     public ResponseEntity<List<App>> getAllApps(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId){
