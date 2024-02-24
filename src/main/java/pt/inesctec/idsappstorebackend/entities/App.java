@@ -70,6 +70,14 @@ public class App {
     @Column
     private String fkOwnerUserAccount;
 
+    //overall certification based on the highest certification level for all versions.
+    @Column
+    private String certificationStatus;
+
+    //App type
+    @Column
+    private String type;
+
     //App store instance where this app belongs
     private String fkAppStoreId;
 

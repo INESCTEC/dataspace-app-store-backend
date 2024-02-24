@@ -11,6 +11,7 @@ import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
 import pt.inesctec.idsappstorebackend.models.DockerImageTagsDTO;
 import pt.inesctec.idsappstorebackend.repositories.AppRepository;
 import pt.inesctec.idsappstorebackend.repositories.AppVersionRepository;
+import pt.inesctec.idsappstorebackend.utils.CertificationLevels;
 import pt.inesctec.idsappstorebackend.utils.Hash;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
@@ -41,7 +42,8 @@ public class AppServiceImpl implements AppService{
             app.setOpenAPIURL(appDTO.getOpenAPIURL());
             app.setFkOwnerUserAccount(userAccount);
             app.setFkAppStoreId(appStoreId);
-            app.setFkOwnerUserAccount(userAccount);
+            app.setCertificationStatus(CertificationLevels.NOT_CERTIFIED);
+            app.setType(appDTO.getType());
             app.setRegistryBaseURL(dockerRegistryService.getRegistryServerNoProtocol() + "/" + generateRegistryName(appDTO.getName()));
             this.appRepository.save(app);
             return 200; // created
@@ -64,6 +66,8 @@ public class AppServiceImpl implements AppService{
             appInRepo.setDescription(appDTO.getDescription());
         if(appInRepo.getOpenAPIURL()!=null && !appDTO.getOpenAPIURL().isEmpty())
             appInRepo.setOpenAPIURL(appDTO.getOpenAPIURL());
+        if(appInRepo.getType()!= null && !appDTO.getType().isEmpty())
+            appInRepo.setType(appDTO.getType());
         appRepository.save(appInRepo);
         return 202;
     }
@@ -85,6 +89,7 @@ public class AppServiceImpl implements AppService{
             appVersion.setCertificationStatus(appVersionDTO.getCertificationStatus());
             appVersion.setFkAppId(appID);
             appInRepo.addAppVersion(appVersion);
+            appInRepo.setCertificationStatus(CertificationLevels.NOT_CERTIFIED);
             this.appRepository.save(appInRepo);
             return 200;
         }
@@ -176,7 +181,7 @@ public class AppServiceImpl implements AppService{
         if(appVersionList!=null){
             for(AppVersion appVersion : appVersionList){
                 //check if version exists in the registry tags list
-                if(appVersion.getVersion().equals(version)){
+                if(appVersion.getAppVersionId().equals(version)){
                     //delete image in registry
                     try{
                         dockerRegistryService.deleteImage(extractRepositoryName(app.getRegistryBaseURL()),appVersion.getVersion());
@@ -185,7 +190,7 @@ public class AppServiceImpl implements AppService{
 
                     }
                     finally {
-                        appVersionRepository.deleteByVersionAndFkAppId(version,app.getAppId());
+                        this.appVersionRepository.deleteByAppVersion(appVersion.getAppVersionId());
                     }
                 }
             }
