@@ -21,9 +21,12 @@ public class AppCreateOrEditDTO {
     //to which connector was the App assembled
     private String builtForConnector;
 
-    private double connectorVersion;
+    private String connectorVersion;
 
     //the URL where the public specification will be available
     private String openAPIURL;
+
+    //App type
+    private String type;
 
 }

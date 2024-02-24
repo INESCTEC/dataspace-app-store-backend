@@ -56,7 +56,7 @@ public class App {
 
     //target version for the connector reference implementation
     @Column
-    private double connectorVersion;
+    private String connectorVersion;
 
     //the URL where the public specification will be available
     @Column
@@ -69,6 +69,14 @@ public class App {
     //user that owns this app
     @Column
     private String fkOwnerUserAccount;
+
+    //overall certification based on the highest certification level for all versions.
+    @Column
+    private String certificationStatus;
+
+    //App type
+    @Column
+    private String type;
 
     //App store instance where this app belongs
     private String fkAppStoreId;
