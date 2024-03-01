@@ -28,6 +28,8 @@ public interface AppService {
 
     List<App> getAllApps(String appStoreId);
 
+    List<App> getDownloadedAppsByUser(String fkUserId);
 
+    int purchaseApp(String appId, String requesterUserId);
 
 }

@@ -2,13 +2,17 @@ package pt.inesctec.idsappstorebackend.services;
 
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import pt.inesctec.idsappstorebackend.entities.App;
+import pt.inesctec.idsappstorebackend.entities.AppPurchase;
 import pt.inesctec.idsappstorebackend.entities.AppVersion;
 import pt.inesctec.idsappstorebackend.exceptions.NotFoundException;
 import pt.inesctec.idsappstorebackend.models.AppCreateOrEditDTO;
 import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
 import pt.inesctec.idsappstorebackend.models.DockerImageTagsDTO;
+import pt.inesctec.idsappstorebackend.models.NotificationInputDTO;
+import pt.inesctec.idsappstorebackend.repositories.AppPurchaseRepository;
 import pt.inesctec.idsappstorebackend.repositories.AppRepository;
 import pt.inesctec.idsappstorebackend.repositories.AppVersionRepository;
 import pt.inesctec.idsappstorebackend.utils.CertificationLevels;
@@ -24,6 +28,9 @@ public class AppServiceImpl implements AppService{
     private final AppRepository appRepository;
     private final DockerRegistryService dockerRegistryService;
     private final AppVersionRepository appVersionRepository;
+    private final AppPurchaseRepository appPurchaseRepository;
+
+    private final NotificationService notificationService;
 
     @Override
     public int createApp(AppCreateOrEditDTO appDTO, String userAccount, String appStoreId) {
@@ -207,6 +214,11 @@ public class AppServiceImpl implements AppService{
         return this.appRepository.findByFkAppStoreId(appStoreId);
     }
 
+    @Override
+    public List<App> getDownloadedAppsByUser(String userAccount) {
+        return this.appRepository.findByAppDownloads_FkUser(userAccount);
+    }
+
     public List<App> getUserApps(String userID){
         return this.appRepository.findMyApps(userID);
     }
@@ -250,5 +262,29 @@ public class AppServiceImpl implements AppService{
                 ret = appVersion;
         }
         return ret;
+    }
+
+    public int purchaseApp(String appId, String requesterUserId){
+        App app = this.appRepository.findByAppId(appId);
+        AppPurchase purchase = this.appPurchaseRepository.findByFkAppIdAndFkUser(appId,requesterUserId);
+        if(app!=null && purchase == null){
+            AppPurchase newPurchase = new AppPurchase();
+            newPurchase.setFkUser(requesterUserId);
+            newPurchase.setPurchasedDate(LocalDateTime.now());
+            newPurchase.setFkAppId(appId);
+            this.appPurchaseRepository.save(newPurchase);
+            NotificationInputDTO notificationInputDTO = new NotificationInputDTO();
+            notificationInputDTO.setAppId(appId);
+            notificationInputDTO.setType("New App Download");
+            notificationInputDTO.setMessage("App "+app.getName()+" downloaded once!");
+            this.notificationService.createUserNotification(app.getFkOwnerUserAccount(),notificationInputDTO);
+            return HttpStatus.OK.value();
+        }
+        //purchase exists already
+        if(app!=null && purchase != null){
+            return HttpStatus.FOUND.value();
+        }
+        else return HttpStatus.NOT_FOUND.value();
+
     }
 }

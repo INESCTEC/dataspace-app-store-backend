@@ -197,6 +197,28 @@ public class AppController {
         }
     }
 
+    @GetMapping(AppStorePaths.APP_PATH+"/purchased")
+    public ResponseEntity<List<App>> getAllPurchasedApps(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId){
+        String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
+        List<App> appList = this.appService.getDownloadedAppsByUser(userAccount);
+        if(appList.isEmpty())
+            return ResponseEntity.notFound().build();
+        else{
+            return ResponseEntity.ok(appList);
+        }
+    }
+
+    @PostMapping(AppStorePaths.APP_PATH_ID+"/purchase")
+    public ResponseEntity<List<App>> purchasedApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId){
+        String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
+        int ret = this.appService.purchaseApp(appId,userAccount);
+        if(ret==200)
+            return ResponseEntity.ok().build();
+        else{
+            return ResponseEntity.notFound().build();
+        }
+    }
+
     @GetMapping(AppStorePaths.MY_APP_PATH)
     public ResponseEntity<List<App>> getAllUserApps(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal){
         String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
@@ -207,6 +229,8 @@ public class AppController {
             return ResponseEntity.ok(appList);
         }
     }
+
+
 
     @PostMapping(AppStorePaths.APP_YAML_UPLOAD_PATH_URL)
     public UploadFileResponseDTO uploadFile(@RequestPart("file") MultipartFile file, String path) {
