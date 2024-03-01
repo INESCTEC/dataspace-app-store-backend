@@ -10,7 +10,7 @@ public interface AppService {
 
     int createApp(AppCreateOrEditDTO appDTO, String userAccount, String appStoreId);
 
-    int editApp(AppCreateOrEditDTO appDTO, String appStoreId, String requesterUser);
+    int editApp(String appId,AppCreateOrEditDTO appDTO, String appStoreId, String requesterUser);
 
     int createAppVersion(String appID, AppVersionDTO appVersionDTO, String requesterUser);
 
@@ -28,6 +28,8 @@ public interface AppService {
 
     List<App> getAllApps(String appStoreId);
 
+    List<App> getDownloadedAppsByUser(String fkUserId);
 
+    int purchaseApp(String appId, String requesterUserId);
 
 }

@@ -78,11 +78,19 @@ public class App {
     @Column
     private String type;
 
+    //If this app is to be bought or is for free. i.e., billable --> is to be bought.
+    @Column
+    private boolean billable;
+
     //App store instance where this app belongs
     private String fkAppStoreId;
 
     @OneToMany(mappedBy = "fkAppId", cascade = CascadeType.ALL)
     private List<AppVersion> appVersionList;
+
+    @OneToMany(mappedBy = "fkAppId", cascade = CascadeType.ALL)
+    private List<AppPurchase> appDownloads;
+
 
     public void addAppVersion(AppVersion appVersion){
         this.appVersionList.add(appVersion);

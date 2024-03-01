@@ -12,11 +12,15 @@ import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
+import pt.inesctec.idsappstorebackend.mappers.ConnectorCardMapper;
 import pt.inesctec.idsappstorebackend.models.ids.ConnectorResourcesDTO;
 import pt.inesctec.idsappstorebackend.models.ids.MetaDataBrokerFullDTO;
+import pt.inesctec.idsappstorebackend.models.ids.MetaDataBrokerListConnectorCardDTO;
 import pt.inesctec.idsappstorebackend.models.ids.SelfDescriptionDTO;
 import pt.inesctec.idsappstorebackend.services.TSGConnectorService;
 import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
+
+import java.util.ArrayList;
 import java.util.List;
 
 @CrossOrigin
@@ -25,6 +29,7 @@ import java.util.List;
 public class IDSController {
 
     private final TSGConnectorService tsgConnectorService;
+    private final ConnectorCardMapper connectorCardMapper;
 
     private static final Logger LOG = LoggerFactory.getLogger(IDSController.class);
 
@@ -39,10 +44,15 @@ public class IDSController {
     }
 
     @GetMapping(AppStorePaths.IDS_METADATA_BROKER_PATH)
-    public ResponseEntity<List<MetaDataBrokerFullDTO>> getMetadataBrokerData(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal){
+    public ResponseEntity<List<MetaDataBrokerListConnectorCardDTO>> getMetadataBrokerData(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal){
         List<MetaDataBrokerFullDTO> metaDataBrokerFullDTOList = tsgConnectorService.getMetadataBrokerFullContext();
-        if(metaDataBrokerFullDTOList!=null)
-            return ResponseEntity.ok(metaDataBrokerFullDTOList);
+        List<MetaDataBrokerListConnectorCardDTO> connectors = new ArrayList<>();
+        if(metaDataBrokerFullDTOList!=null) {
+            for (MetaDataBrokerFullDTO conn : metaDataBrokerFullDTOList) {
+                connectors.add(connectorCardMapper.convertToSmallConnectorCardList(conn));
+            }
+            return ResponseEntity.ok(connectors);
+        }
         else{
             return ResponseEntity.notFound().build();
         }

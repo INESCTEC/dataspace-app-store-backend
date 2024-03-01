@@ -55,10 +55,10 @@ public class AppController {
         }
     }
 
-    @PatchMapping(AppStorePaths.APP_PATH)
-    public ResponseEntity<?> editApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @RequestBody AppCreateOrEditDTO appDTO) throws AuthException {
+    @PatchMapping(AppStorePaths.APP_PATH_ID)
+    public ResponseEntity<?> editApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId, @RequestBody AppCreateOrEditDTO appDTO) throws AuthException {
         String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
-        int reply = appService.editApp(appDTO,appStoreId,userAccount);
+        int reply = appService.editApp(appId,appDTO,appStoreId,userAccount);
         if(reply==202){
             return ResponseEntity.accepted().build();
         }
@@ -69,6 +69,7 @@ public class AppController {
             return ResponseEntity.badRequest().body("It was not possible to create app "+appDTO.getName()+ " from: "+userAccount);
         }
     }
+
 
     @GetMapping(AppStorePaths.APP_PATH_ID)
     public ResponseEntity<?> getApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId) throws AuthException{
@@ -86,7 +87,8 @@ public class AppController {
         return ret;
     }
 
-    @PatchMapping(AppStorePaths.APP_PATH_ID)
+
+    @PatchMapping(AppStorePaths.APP_PATH)
     public ResponseEntity<?> toggleAppVisibility(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId, @RequestParam("AppVisible") Boolean visible) throws AuthException{
         String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
         int reply = this.appService.toggleAppVisibility(appId,visible,userAccount);
@@ -197,6 +199,28 @@ public class AppController {
         }
     }
 
+    @GetMapping(AppStorePaths.APP_PATH+"/purchased")
+    public ResponseEntity<List<App>> getAllPurchasedApps(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId){
+        String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
+        List<App> appList = this.appService.getDownloadedAppsByUser(userAccount);
+        if(appList.isEmpty())
+            return ResponseEntity.notFound().build();
+        else{
+            return ResponseEntity.ok(appList);
+        }
+    }
+
+    @PostMapping(AppStorePaths.APP_PATH_ID+"/purchase")
+    public ResponseEntity<List<App>> purchasedApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId){
+        String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
+        int ret = this.appService.purchaseApp(appId,userAccount);
+        if(ret==200)
+            return ResponseEntity.ok().build();
+        else{
+            return ResponseEntity.notFound().build();
+        }
+    }
+
     @GetMapping(AppStorePaths.MY_APP_PATH)
     public ResponseEntity<List<App>> getAllUserApps(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal){
         String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
@@ -207,6 +231,8 @@ public class AppController {
             return ResponseEntity.ok(appList);
         }
     }
+
+
 
     @PostMapping(AppStorePaths.APP_YAML_UPLOAD_PATH_URL)
     public UploadFileResponseDTO uploadFile(@RequestPart("file") MultipartFile file, String path) {
