@@ -11,14 +11,12 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import pt.inesctec.idsappstorebackend.entities.Notification;
-import pt.inesctec.idsappstorebackend.entities.UserAccount;
 import pt.inesctec.idsappstorebackend.models.NotificationInputDTO;
 import pt.inesctec.idsappstorebackend.services.IDPService;
 import pt.inesctec.idsappstorebackend.services.NotificationService;
 import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
 
 import java.util.List;
-
 import java.util.UUID;
 
 @CrossOrigin

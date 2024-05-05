@@ -1,7 +1,6 @@
 package pt.inesctec.idsappstorebackend.services;
 
 import pt.inesctec.idsappstorebackend.entities.Notification;
-import pt.inesctec.idsappstorebackend.entities.UserAccount;
 import pt.inesctec.idsappstorebackend.models.NotificationInputDTO;
 
 import java.util.List;

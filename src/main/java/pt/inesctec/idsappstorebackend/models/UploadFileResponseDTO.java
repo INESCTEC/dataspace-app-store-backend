@@ -12,7 +12,8 @@
  */
 package pt.inesctec.idsappstorebackend.models;
 
-import lombok.*;
+import lombok.Builder;
+import lombok.Data;
 import lombok.extern.jackson.Jacksonized;
 
 @Jacksonized

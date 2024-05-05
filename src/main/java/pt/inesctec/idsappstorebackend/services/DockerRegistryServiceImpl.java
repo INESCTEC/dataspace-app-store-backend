@@ -11,11 +11,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
-import pt.inesctec.idsappstorebackend.controllers.UserController;
 import pt.inesctec.idsappstorebackend.exceptions.NotFoundException;
 import pt.inesctec.idsappstorebackend.models.DockerImageTagsDTO;
 import pt.inesctec.idsappstorebackend.models.DockerRepositoriesDTO;
-import pt.inesctec.idsappstorebackend.services.DockerRegistryService;
 import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
 import reactor.core.publisher.Mono;
 
@@ -31,7 +29,6 @@ public class DockerRegistryServiceImpl implements DockerRegistryService {
 
     @Value("${registry.server}")
     private String registryServer;
-
     @Value("${registry.version}")
     private String registryVersion;
     @Value("${registry.auth.username}")

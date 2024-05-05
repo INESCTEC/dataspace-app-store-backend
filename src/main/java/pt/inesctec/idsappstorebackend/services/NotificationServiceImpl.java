@@ -1,18 +1,13 @@
 package pt.inesctec.idsappstorebackend.services;
 
 import lombok.RequiredArgsConstructor;
-import okhttp3.*;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import pt.inesctec.idsappstorebackend.entities.Notification;
-import pt.inesctec.idsappstorebackend.entities.UserAccount;
 import pt.inesctec.idsappstorebackend.models.NotificationInputDTO;
 import pt.inesctec.idsappstorebackend.repositories.NotificationRepository;
 import pt.inesctec.idsappstorebackend.repositories.UserRepository;
 
-import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;

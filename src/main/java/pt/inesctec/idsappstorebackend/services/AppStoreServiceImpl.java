@@ -4,13 +4,11 @@ import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import pt.inesctec.idsappstorebackend.entities.App;
+import pt.inesctec.idsappstorebackend.entities.AppStore;
 import pt.inesctec.idsappstorebackend.models.AppStoreDTO;
 import pt.inesctec.idsappstorebackend.repositories.AppStoreRepository;
-import pt.inesctec.idsappstorebackend.entities.AppStore;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor

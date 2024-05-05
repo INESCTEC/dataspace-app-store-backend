@@ -23,7 +23,6 @@ import pt.inesctec.idsappstorebackend.config.FileStorageProperties;
 import pt.inesctec.idsappstorebackend.exceptions.FileStorageException;
 import pt.inesctec.idsappstorebackend.exceptions.MyFileNotFoundException;
 
-
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.nio.file.Files;

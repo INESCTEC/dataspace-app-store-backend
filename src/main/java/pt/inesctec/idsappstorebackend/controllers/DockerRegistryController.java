@@ -12,7 +12,6 @@ import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
 import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
 
 import java.util.Optional;
-import java.util.jar.Manifest;
 
 
 @CrossOrigin

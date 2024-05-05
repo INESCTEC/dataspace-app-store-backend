@@ -1,6 +1,5 @@
 package pt.inesctec.idsappstorebackend.services;
 
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -17,9 +16,12 @@ import pt.inesctec.idsappstorebackend.repositories.AppRepository;
 import pt.inesctec.idsappstorebackend.repositories.AppVersionRepository;
 import pt.inesctec.idsappstorebackend.utils.CertificationLevels;
 import pt.inesctec.idsappstorebackend.utils.Hash;
+
+import java.io.IOException;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.List;
+
 
 @Service
 @RequiredArgsConstructor
@@ -32,12 +34,25 @@ public class AppServiceImpl implements AppService{
 
     private final NotificationService notificationService;
 
+    private final HarborServiceImpl harborService;
+
     @Override
     public int createApp(AppCreateOrEditDTO appDTO, String userAccount, String appStoreId) {
-        App appInRepo = this.appRepository.findByName(appDTO.getName());
+        App appInRepo = this.appRepository.findByName(appDTO.getName().toLowerCase());
         if(appInRepo!=null)
             return 302; //found
         else {
+            //create resources in Harbor
+            String registryAppName = generateRegistryName(appDTO.getName().toLowerCase());
+            try {
+                harborService.createProject(registryAppName);
+                harborService.addMemberToProject(registryAppName,userAccount, HarborServiceImpl.PROJECT_ADMIN);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+
             App app = new App();
             app.setActive(false);
             app.setVisible(true);
@@ -52,8 +67,9 @@ public class AppServiceImpl implements AppService{
             app.setFkAppStoreId(appStoreId);
             app.setCertificationStatus(CertificationLevels.NOT_CERTIFIED);
             app.setType(appDTO.getType());
-            app.setRegistryBaseURL(dockerRegistryService.getRegistryServerNoProtocol() + "/" + generateRegistryName(appDTO.getName()));
+            app.setRegistryBaseURL(harborService.getRegistryServerNoProtocol() + "/" + registryAppName+"/"+registryAppName+"-core");
             this.appRepository.save(app);
+
             return 200; // created
         }
     }
@@ -230,13 +246,13 @@ public class AppServiceImpl implements AppService{
     private String generateRegistryName(String appName){
         //remove all white space with dashes and limite max lenght to 20 chars if longer than that.
         String validatedName = appName.replaceAll("\\s+","-");
-        if(validatedName.length()>20)
-            validatedName=validatedName.substring(0,20);
+        if(validatedName.length()>15)
+            validatedName=validatedName.substring(0,15);
         App app = this.appRepository.findByName(appName);
         //if the list is not empty, then the app must get a random name for the registry.
         if(app!=null) {
             try {
-                validatedName= Hash.sha512(appName).substring(0,20);
+                validatedName= Hash.sha512(appName).substring(0,15);
             } catch (NoSuchAlgorithmException e) {
                 throw new RuntimeException(e);
             }

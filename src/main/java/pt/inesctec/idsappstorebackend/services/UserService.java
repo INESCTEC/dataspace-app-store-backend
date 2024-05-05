@@ -1,12 +1,11 @@
 package pt.inesctec.idsappstorebackend.services;
 
 import org.springframework.security.oauth2.jwt.Jwt;
-import pt.inesctec.idsappstorebackend.exceptions.InvalidZipCodeException;
-import pt.inesctec.idsappstorebackend.models.*;
+import pt.inesctec.idsappstorebackend.models.AuthDTO;
+import pt.inesctec.idsappstorebackend.models.NamedUserAccountDTO;
+import pt.inesctec.idsappstorebackend.models.ResetPasswordDTO;
+import pt.inesctec.idsappstorebackend.models.UserAccountDTO;
 
-import java.util.Collection;
-import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 public interface UserService {
