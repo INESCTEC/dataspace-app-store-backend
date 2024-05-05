@@ -31,7 +31,6 @@ public class DockerRegistryServiceImpl implements DockerRegistryService {
 
     @Value("${registry.server}")
     private String registryServer;
-
     @Value("${registry.version}")
     private String registryVersion;
     @Value("${registry.auth.username}")

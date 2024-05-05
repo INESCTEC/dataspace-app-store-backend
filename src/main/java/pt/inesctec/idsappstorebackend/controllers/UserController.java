@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import pt.inesctec.idsappstorebackend.exceptions.*;
@@ -32,7 +33,9 @@ import java.util.*;
 @RestController
 public class UserController {
 
+    @Autowired
     private final UserService userService;
+    @Autowired
     private final IDPService idp;
     private static final Logger LOG = LoggerFactory.getLogger(UserController.class);
 

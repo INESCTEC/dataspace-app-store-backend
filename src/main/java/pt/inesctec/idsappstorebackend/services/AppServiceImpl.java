@@ -3,20 +3,20 @@ package pt.inesctec.idsappstorebackend.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import pt.inesctec.idsappstorebackend.entities.App;
 import pt.inesctec.idsappstorebackend.entities.AppPurchase;
 import pt.inesctec.idsappstorebackend.entities.AppVersion;
 import pt.inesctec.idsappstorebackend.exceptions.NotFoundException;
-import pt.inesctec.idsappstorebackend.models.AppCreateOrEditDTO;
-import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
-import pt.inesctec.idsappstorebackend.models.DockerImageTagsDTO;
-import pt.inesctec.idsappstorebackend.models.NotificationInputDTO;
+import pt.inesctec.idsappstorebackend.models.*;
 import pt.inesctec.idsappstorebackend.repositories.AppPurchaseRepository;
 import pt.inesctec.idsappstorebackend.repositories.AppRepository;
 import pt.inesctec.idsappstorebackend.repositories.AppVersionRepository;
 import pt.inesctec.idsappstorebackend.utils.CertificationLevels;
 import pt.inesctec.idsappstorebackend.utils.Hash;
+import reactor.core.publisher.Mono;
+
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -31,6 +31,8 @@ public class AppServiceImpl implements AppService{
     private final AppPurchaseRepository appPurchaseRepository;
 
     private final NotificationService notificationService;
+
+    private final HarborServiceImpl harborService;
 
     @Override
     public int createApp(AppCreateOrEditDTO appDTO, String userAccount, String appStoreId) {
@@ -54,6 +56,12 @@ public class AppServiceImpl implements AppService{
             app.setType(appDTO.getType());
             app.setRegistryBaseURL(dockerRegistryService.getRegistryServerNoProtocol() + "/" + generateRegistryName(appDTO.getName()));
             this.appRepository.save(app);
+
+            //HarborProjectListDTO projectListDTO = harborService.listProjects();
+
+            harborService.createProject(appDTO.getName());
+            //ResponseEntity<Void> reply = rep.block();
+
             return 200; // created
         }
     }
