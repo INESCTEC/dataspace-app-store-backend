@@ -3,6 +3,7 @@ package pt.inesctec.idsappstorebackend.controllers;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -37,7 +38,6 @@ public class AppController {
     private final TSGConnectorService tsgConnectorService;
 
     private static final Logger LOG = LoggerFactory.getLogger(AppController.class);
-
 
     @PostMapping(AppStorePaths.APP_PATH)
     public ResponseEntity<?> newApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @RequestBody AppCreateOrEditDTO appDTO) throws AuthException {
@@ -221,6 +221,8 @@ public class AppController {
         }
     }
 
+
+
     @GetMapping(AppStorePaths.MY_APP_PATH)
     public ResponseEntity<List<App>> getAllUserApps(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal){
         String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
@@ -235,8 +237,8 @@ public class AppController {
 
 
     @PostMapping(AppStorePaths.APP_YAML_UPLOAD_PATH_URL)
-    public UploadFileResponseDTO uploadFile(@RequestPart("file") MultipartFile file, String path) {
-        String fileName = fileStorageService.storeFile(file, path);
+    public UploadFileResponseDTO uploadFile(@RequestParam("file") MultipartFile file) {
+        String fileName = fileStorageService.storeFile(file);
 
         String fileDownloadUri = ServletUriComponentsBuilder.fromCurrentContextPath()
                 .path("/downloadFile/")
