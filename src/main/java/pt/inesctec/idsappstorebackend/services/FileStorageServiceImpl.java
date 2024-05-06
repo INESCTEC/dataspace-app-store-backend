@@ -14,6 +14,7 @@ package pt.inesctec.idsappstorebackend.services;
 
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
@@ -48,7 +49,7 @@ public class FileStorageServiceImpl implements FileStorageService {
         }
     }
 
-    public String storeFile(MultipartFile file, String path) {
+    public String storeFile(MultipartFile file) {
         // Normalize file name
         String fileName = StringUtils.cleanPath(Objects.requireNonNull(file.getOriginalFilename()));
 

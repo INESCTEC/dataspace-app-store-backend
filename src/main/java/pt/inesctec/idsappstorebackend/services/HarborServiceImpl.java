@@ -105,7 +105,7 @@ public class HarborServiceImpl implements HarborService{
 
         HttpRequest request = HttpRequest.newBuilder()
                 .header("Content-Type", "application/json")
-                .headers("Authorization", "Basic "+ Base64.getEncoder().encodeToString(("admin:Harbor12345").getBytes(UTF_8)))
+                .headers("Authorization", "Basic "+ Base64.getEncoder().encodeToString((registryAuthUsername+":"+registryAuthPassword).getBytes(UTF_8)))
                 .uri(URI.create("https://registry.haslab-dataspace.pt/api/v2.0/projects/" + projectName))
                 .DELETE()
                 .build();
@@ -237,6 +237,66 @@ public class HarborServiceImpl implements HarborService{
     @Override
     public String getRegistryServerNoProtocol() {
         return registryServer.split("//")[1].split("/api")[0];
+    }
+
+
+    public List<RepositoryReplyDTO> getRepositories(String projectId, String q) throws IOException, HarborClientException {
+        String url = registryServer + registryVersion + "/projects/" + projectId + "/repositories";
+
+        Request request = new Request.Builder().url(url)
+                .get()
+                .header("Authorization","Basic "+ Base64.getEncoder().encodeToString(("admin:Harbor12345").getBytes(UTF_8)))
+                .build();
+        Response response = okhttpClient.newCall(request).execute();
+        LOG.debug(String.format(REQUEST_RESPONSE_INFO, request, response));
+        if (response.code() != 200) {
+            throw new HarborClientException(String.valueOf(response.code()), response.message());
+        }
+        return mapper.readValue(response.body().string(), new TypeReference<List<RepositoryReplyDTO>>() {
+        });
+    }
+
+    public HarborResponse removeRepository(String projectName, String repositoryName) throws IOException, InterruptedException {
+        HarborResponse result = new HarborResponse();
+        String res;
+        HttpClient client = HttpClient.newHttpClient();
+
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .header("Content-Type", "application/json")
+                .headers("Authorization", "Basic "+ Base64.getEncoder().encodeToString(("admin:Harbor12345").getBytes(UTF_8)))
+                .uri(URI.create("https://registry.haslab-dataspace.pt/api/v2.0/projects/" + projectName +"/repositories/"+repositoryName))
+                .DELETE()
+                .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+        switch (response.statusCode()) {
+            case 200:
+                res = "Project deleted successfully.";
+                break;
+            case 400:
+                res = "Unsatisfied with constraints of the project creation.";
+                break;
+            case 401:
+                res = "User need to log in first.";
+                break;
+            case 403:
+                res = "Forbidden.";
+                break;
+            case 409:
+                res = "Project name already exists.";
+                break;
+            case 500:
+                res = "Unexpected internal errors.";
+                break;
+            default:
+                res = "Unknown.";
+                break;
+        }
+        result.setCode(Integer.toString(response.statusCode()));
+        result.setMessage(res);
+        return result;
     }
 
 }

@@ -6,11 +6,10 @@ import org.springframework.stereotype.Service;
 import pt.inesctec.idsappstorebackend.entities.App;
 import pt.inesctec.idsappstorebackend.entities.AppPurchase;
 import pt.inesctec.idsappstorebackend.entities.AppVersion;
+import pt.inesctec.idsappstorebackend.exceptions.HarborClientException;
 import pt.inesctec.idsappstorebackend.exceptions.NotFoundException;
-import pt.inesctec.idsappstorebackend.models.AppCreateOrEditDTO;
-import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
-import pt.inesctec.idsappstorebackend.models.DockerImageTagsDTO;
-import pt.inesctec.idsappstorebackend.models.NotificationInputDTO;
+import pt.inesctec.idsappstorebackend.models.*;
+import pt.inesctec.idsappstorebackend.models.harbor.RepositoryReplyDTO;
 import pt.inesctec.idsappstorebackend.repositories.AppPurchaseRepository;
 import pt.inesctec.idsappstorebackend.repositories.AppRepository;
 import pt.inesctec.idsappstorebackend.repositories.AppVersionRepository;
@@ -166,29 +165,19 @@ public class AppServiceImpl implements AppService{
             return 403; //forbiden. Requester user does not own the app being deleted.
         }
 
-        //collect all tags available in the registry for this image:
-        DockerImageTagsDTO tags = null;
-        try{
-            tags = dockerRegistryService.listTags(extractRepositoryName(app.getRegistryBaseURL()));
-        }
-        catch (NotFoundException exception){
-            System.err.println("Attempting to delete Image that is not found in registry. Going to continue.");
-        }
-
-        List<AppVersion> appVersionList = app.getAppVersionList();
-        if(appVersionList!=null){
-            for(AppVersion appVersion : appVersionList){
-                //check if version exists in the registry tags list
-                if(tags !=null && tags.getTags().contains(appVersion.getVersion())){
-                    //delete image in registry
-                    try{
-                        dockerRegistryService.deleteImage(extractRepositoryName(app.getRegistryBaseURL()), appVersion.getVersion());
-                    }
-                    catch (RuntimeException ignored){
-
-                    }
-                }
+        String registryAppName = generateRegistryName(app.getName().toLowerCase());
+        try {
+            List<RepositoryReplyDTO> repositories = harborService.getRepositories(registryAppName,"false");
+            HarborResponse responseRemoval = null;
+            for(RepositoryReplyDTO repo : repositories){
+                responseRemoval = harborService.removeRepository(registryAppName,repo.getName().split("/")[1]);
             }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        } catch (HarborClientException e) {
+            throw new RuntimeException(e);
         }
         this.appRepository.deleteById(appID);
 
