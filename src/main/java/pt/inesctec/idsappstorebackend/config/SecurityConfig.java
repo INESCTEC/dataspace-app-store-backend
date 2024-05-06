@@ -43,10 +43,10 @@ public class SecurityConfig {
                         .requestMatchers(mvcMatcherBuilder.pattern(BASE_PATH + "/users/forgot-password")).permitAll()
                         .requestMatchers(mvcMatcherBuilder.pattern(BASE_PATH + "/users/reset-password")).permitAll()
                         .requestMatchers(mvcMatcherBuilder.pattern(BASE_PATH + "/users/verification")).permitAll()
-                        .requestMatchers(mvcMatcherBuilder.pattern(BASE_PATH + "/users/signup")).permitAll()
                         .requestMatchers(mvcMatcherBuilder.pattern(BASE_PATH + "/users/login")).permitAll()
+                        .requestMatchers(mvcMatcherBuilder.pattern(BASE_PATH + "/users/signup")).permitAll()
                         .requestMatchers(mvcMatcherBuilder.pattern(BASE_PATH + "/users/change-password")).hasAuthority(USER_ROLE)
-                        .requestMatchers(mvcMatcherBuilder.pattern(BASE_PATH + "/users/**")).hasAuthority(USER_ROLE)
+                        //.requestMatchers(mvcMatcherBuilder.pattern(BASE_PATH + "/users/**")).hasAuthority(USER_ROLE)
 
                         .anyRequest().authenticated()
                 )

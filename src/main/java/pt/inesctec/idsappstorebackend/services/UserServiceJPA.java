@@ -2,26 +2,34 @@ package pt.inesctec.idsappstorebackend.services;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.nimbusds.jwt.JWT;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-import pt.inesctec.idsappstorebackend.entities.*;
-import pt.inesctec.idsappstorebackend.exceptions.*;
+import pt.inesctec.idsappstorebackend.entities.UserAccount;
+import pt.inesctec.idsappstorebackend.entities.UserDeletedData;
+import pt.inesctec.idsappstorebackend.entities.UserLog;
+import pt.inesctec.idsappstorebackend.exceptions.EmailAlreadyExistsException;
+import pt.inesctec.idsappstorebackend.exceptions.InvalidEmailException;
+import pt.inesctec.idsappstorebackend.exceptions.NotFoundException;
+import pt.inesctec.idsappstorebackend.exceptions.WeakPasswordException;
 import pt.inesctec.idsappstorebackend.mappers.UserAccountMapper;
-import pt.inesctec.idsappstorebackend.models.*;
+import pt.inesctec.idsappstorebackend.models.AuthDTO;
+import pt.inesctec.idsappstorebackend.models.NamedUserAccountDTO;
+import pt.inesctec.idsappstorebackend.models.ResetPasswordDTO;
+import pt.inesctec.idsappstorebackend.models.UserAccountDTO;
 import pt.inesctec.idsappstorebackend.repositories.UserDeletedDataRepository;
 import pt.inesctec.idsappstorebackend.repositories.UserLogRepository;
 import pt.inesctec.idsappstorebackend.repositories.UserRepository;
 import pt.inesctec.idsappstorebackend.utils.Hash;
 
 import java.time.LocalDateTime;
-import java.util.*;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.Collection;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 @Service
@@ -38,6 +46,8 @@ UserServiceJPA implements UserService {
     private final IDPService IDPService;
     private final EmailService emailService;
     private final NotificationService notificationService;
+
+    @Autowired
     private final IDPService idp;
 
     @Value("${users.days-to-remove}")
@@ -76,35 +86,6 @@ UserServiceJPA implements UserService {
         createUserLog(userId, auth.getEmail(), "USER CREATED");
         return userId;
     }
-
-    /*
-    public Optional<UserAccountDTO> updateUser(UUID userId, UserAccountUpdateDTO userUpdate) throws InvalidZipCodeException {
-        AtomicReference<Optional<UserAccountDTO>> atomicReference = new AtomicReference<>();
-
-        if (StringUtils.hasText(userUpdate.getZipCode()) && !isZipCodeValid(userUpdate.getZipCode())) {
-            throw new InvalidZipCodeException("Invalid zip code format");
-        }
-
-        userRepository.findById(userId).ifPresentOrElse(foundUser -> {
-            if (StringUtils.hasText(userUpdate.getCountry())) {
-                foundUser.setCountry(userUpdate.getCountry());
-            }
-
-            if (StringUtils.hasText(userUpdate.getZipCode())) {
-                foundUser.setZipCode(userUpdate.getZipCode());
-            }
-
-            atomicReference.set(Optional.of(userAccountMapper
-                    .userAccountToUserAccountDto(userRepository.save(foundUser))));
-
-            String email = userRepository.getEmail(userId.toString());
-            createUserLog(userId, email, "USER UPDATED");
-        }, () -> atomicReference.set(Optional.empty()));
-
-        return atomicReference.get();
-    }
-
-*/
 
     @Override
     public void deleteUnusedAccounts() {

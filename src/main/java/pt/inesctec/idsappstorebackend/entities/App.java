@@ -7,7 +7,6 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
 
-
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -56,7 +55,7 @@ public class App {
 
     //target version for the connector reference implementation
     @Column
-    private double connectorVersion;
+    private String connectorVersion;
 
     //the URL where the public specification will be available
     @Column
@@ -70,11 +69,27 @@ public class App {
     @Column
     private String fkOwnerUserAccount;
 
+    //overall certification based on the highest certification level for all versions.
+    @Column
+    private String certificationStatus;
+
+    //App type
+    @Column
+    private String type;
+
+    //If this app is to be bought or is for free. i.e., billable --> is to be bought.
+    @Column
+    private boolean billable;
+
     //App store instance where this app belongs
     private String fkAppStoreId;
 
     @OneToMany(mappedBy = "fkAppId", cascade = CascadeType.ALL)
     private List<AppVersion> appVersionList;
+
+    @OneToMany(mappedBy = "fkAppId", cascade = CascadeType.ALL)
+    private List<AppPurchase> appDownloads;
+
 
     public void addAppVersion(AppVersion appVersion){
         this.appVersionList.add(appVersion);

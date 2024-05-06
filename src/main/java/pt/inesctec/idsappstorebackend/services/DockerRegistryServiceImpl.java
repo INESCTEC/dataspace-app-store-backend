@@ -1,8 +1,11 @@
 package pt.inesctec.idsappstorebackend.services;
 
 import io.github.ya_b.registry.client.RegistryClient;
+import io.github.ya_b.registry.client.exception.RegistryException;
 import io.github.ya_b.registry.client.image.registry.ManifestHttp;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -11,7 +14,6 @@ import org.springframework.web.reactive.function.client.WebClientResponseExcepti
 import pt.inesctec.idsappstorebackend.exceptions.NotFoundException;
 import pt.inesctec.idsappstorebackend.models.DockerImageTagsDTO;
 import pt.inesctec.idsappstorebackend.models.DockerRepositoriesDTO;
-import pt.inesctec.idsappstorebackend.services.DockerRegistryService;
 import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
 import reactor.core.publisher.Mono;
 
@@ -27,13 +29,14 @@ public class DockerRegistryServiceImpl implements DockerRegistryService {
 
     @Value("${registry.server}")
     private String registryServer;
-
     @Value("${registry.version}")
     private String registryVersion;
     @Value("${registry.auth.username}")
     private String registryAuthUsername;
     @Value("${registry.auth.password}")
     private String registryAuthPassword;
+
+    private static final Logger LOG = LoggerFactory.getLogger(DockerRegistryServiceImpl.class);
 
     @Override
     public DockerRepositoriesDTO listRepositories() {
@@ -70,10 +73,13 @@ public class DockerRegistryServiceImpl implements DockerRegistryService {
     @Override
     public String getImageDigest(String imageNameAndVersion) {
         RegistryClient.authBasic(registryServer,registryAuthUsername,registryAuthPassword);
-        String digest = "";
+        String digest = null;
         try {
             digest = String.valueOf(RegistryClient.digest(registryServer.split("//")[1]+"/"+imageNameAndVersion).get());
-        } catch (IOException e) {
+        } catch (RegistryException registryException){
+            LOG.error(registryException.getMessage());
+        }
+        catch (IOException e) {
             throw new RuntimeException(e);
         }
 
@@ -128,7 +134,10 @@ public class DockerRegistryServiceImpl implements DockerRegistryService {
         Optional<ManifestHttp> manifest = null;
         try {
             manifest = RegistryClient.manifest(registryServer.split("//")[1]+"/"+imageName);
-        } catch (IOException e) {
+        } catch (RegistryException registryException){
+            LOG.error(registryException.getMessage());
+        }
+        catch (IOException e) {
             throw new RuntimeException(e);
         }
         return manifest;

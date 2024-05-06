@@ -1,20 +1,27 @@
 package pt.inesctec.idsappstorebackend.services;
 
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import pt.inesctec.idsappstorebackend.entities.App;
+import pt.inesctec.idsappstorebackend.entities.AppPurchase;
 import pt.inesctec.idsappstorebackend.entities.AppVersion;
 import pt.inesctec.idsappstorebackend.exceptions.NotFoundException;
 import pt.inesctec.idsappstorebackend.models.AppCreateOrEditDTO;
 import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
 import pt.inesctec.idsappstorebackend.models.DockerImageTagsDTO;
+import pt.inesctec.idsappstorebackend.models.NotificationInputDTO;
+import pt.inesctec.idsappstorebackend.repositories.AppPurchaseRepository;
 import pt.inesctec.idsappstorebackend.repositories.AppRepository;
 import pt.inesctec.idsappstorebackend.repositories.AppVersionRepository;
+import pt.inesctec.idsappstorebackend.utils.CertificationLevels;
 import pt.inesctec.idsappstorebackend.utils.Hash;
+
+import java.io.IOException;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.List;
+
 
 @Service
 @RequiredArgsConstructor
@@ -23,13 +30,29 @@ public class AppServiceImpl implements AppService{
     private final AppRepository appRepository;
     private final DockerRegistryService dockerRegistryService;
     private final AppVersionRepository appVersionRepository;
+    private final AppPurchaseRepository appPurchaseRepository;
+
+    private final NotificationService notificationService;
+
+    private final HarborServiceImpl harborService;
 
     @Override
     public int createApp(AppCreateOrEditDTO appDTO, String userAccount, String appStoreId) {
-        App appInRepo = this.appRepository.findByName(appDTO.getName());
+        App appInRepo = this.appRepository.findByName(appDTO.getName().toLowerCase());
         if(appInRepo!=null)
             return 302; //found
         else {
+            //create resources in Harbor
+            String registryAppName = generateRegistryName(appDTO.getName().toLowerCase());
+            try {
+                harborService.createProject(registryAppName);
+                harborService.addMemberToProject(registryAppName,userAccount, HarborServiceImpl.PROJECT_ADMIN);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+
             App app = new App();
             app.setActive(false);
             app.setVisible(true);
@@ -38,32 +61,37 @@ public class AppServiceImpl implements AppService{
             app.setName(appDTO.getName());
             app.setProvider(appDTO.getProvider());
             app.setBuiltForConnector(appDTO.getBuiltForConnector());
+            app.setConnectorVersion(appDTO.getConnectorVersion());
             app.setOpenAPIURL(appDTO.getOpenAPIURL());
             app.setFkOwnerUserAccount(userAccount);
             app.setFkAppStoreId(appStoreId);
-            app.setFkOwnerUserAccount(userAccount);
-            app.setRegistryBaseURL(dockerRegistryService.getRegistryServerNoProtocol() + "/" + generateRegistryName(appDTO.getName()));
+            app.setCertificationStatus(CertificationLevels.NOT_CERTIFIED);
+            app.setType(appDTO.getType());
+            app.setRegistryBaseURL(harborService.getRegistryServerNoProtocol() + "/" + registryAppName+"/"+registryAppName+"-core");
             this.appRepository.save(app);
+
             return 200; // created
         }
     }
 
     @Override
-    public int editApp(AppCreateOrEditDTO appDTO, String appStoreId, String requesterUser) {
-        App appInRepo = this.appRepository.findByName(appDTO.getName());
+    public int editApp(String appId,AppCreateOrEditDTO appDTO, String appStoreId, String requesterUser) {
+        App appInRepo = this.appRepository.findByAppId(appId);
         if(!requesterUser.equals(appInRepo.getFkOwnerUserAccount()))
             return 403; // forbidden. Requester user does not own app.
 
-        if(appInRepo.getName()!=null && !appDTO.getName().isEmpty())
+        if(!appDTO.getName().isEmpty())
             appInRepo.setName(appDTO.getName());
-        if(appInRepo.getBuiltForConnector()!=null && !appDTO.getBuiltForConnector().isEmpty())
+        if(!appDTO.getBuiltForConnector().isEmpty())
             appInRepo.setBuiltForConnector(appDTO.getBuiltForConnector());
-        if(appInRepo.getConnectorVersion()!=0 && appDTO.getConnectorVersion()!=0)
+        if(!appDTO.getConnectorVersion().isEmpty())
             appInRepo.setConnectorVersion(appDTO.getConnectorVersion());
-        if(appInRepo.getDescription()!=null && !appDTO.getDescription().isEmpty())
+        if(!appDTO.getDescription().isEmpty())
             appInRepo.setDescription(appDTO.getDescription());
-        if(appInRepo.getOpenAPIURL()!=null && !appDTO.getOpenAPIURL().isEmpty())
+        if(!appDTO.getOpenAPIURL().isEmpty())
             appInRepo.setOpenAPIURL(appDTO.getOpenAPIURL());
+        if(!appDTO.getType().isEmpty())
+            appInRepo.setType(appDTO.getType());
         appRepository.save(appInRepo);
         return 202;
     }
@@ -85,6 +113,7 @@ public class AppServiceImpl implements AppService{
             appVersion.setCertificationStatus(appVersionDTO.getCertificationStatus());
             appVersion.setFkAppId(appID);
             appInRepo.addAppVersion(appVersion);
+            appInRepo.setCertificationStatus(CertificationLevels.NOT_CERTIFIED);
             this.appRepository.save(appInRepo);
             return 200;
         }
@@ -176,7 +205,7 @@ public class AppServiceImpl implements AppService{
         if(appVersionList!=null){
             for(AppVersion appVersion : appVersionList){
                 //check if version exists in the registry tags list
-                if(appVersion.getVersion().equals(version)){
+                if(appVersion.getAppVersionId().equals(version)){
                     //delete image in registry
                     try{
                         dockerRegistryService.deleteImage(extractRepositoryName(app.getRegistryBaseURL()),appVersion.getVersion());
@@ -185,7 +214,7 @@ public class AppServiceImpl implements AppService{
 
                     }
                     finally {
-                        appVersionRepository.deleteByVersionAndFkAppId(version,app.getAppId());
+                        this.appVersionRepository.deleteByAppVersion(appVersion.getAppVersionId());
                     }
                 }
             }
@@ -201,6 +230,11 @@ public class AppServiceImpl implements AppService{
         return this.appRepository.findByFkAppStoreId(appStoreId);
     }
 
+    @Override
+    public List<App> getDownloadedAppsByUser(String userAccount) {
+        return this.appRepository.findByAppDownloads_FkUser(userAccount);
+    }
+
     public List<App> getUserApps(String userID){
         return this.appRepository.findMyApps(userID);
     }
@@ -212,13 +246,13 @@ public class AppServiceImpl implements AppService{
     private String generateRegistryName(String appName){
         //remove all white space with dashes and limite max lenght to 20 chars if longer than that.
         String validatedName = appName.replaceAll("\\s+","-");
-        if(validatedName.length()>20)
-            validatedName=validatedName.substring(0,20);
+        if(validatedName.length()>15)
+            validatedName=validatedName.substring(0,15);
         App app = this.appRepository.findByName(appName);
         //if the list is not empty, then the app must get a random name for the registry.
         if(app!=null) {
             try {
-                validatedName= Hash.sha512(appName).substring(0,20);
+                validatedName= Hash.sha512(appName).substring(0,15);
             } catch (NoSuchAlgorithmException e) {
                 throw new RuntimeException(e);
             }
@@ -244,5 +278,29 @@ public class AppServiceImpl implements AppService{
                 ret = appVersion;
         }
         return ret;
+    }
+
+    public int purchaseApp(String appId, String requesterUserId){
+        App app = this.appRepository.findByAppId(appId);
+        AppPurchase purchase = this.appPurchaseRepository.findByFkAppIdAndFkUser(appId,requesterUserId);
+        if(app!=null && purchase == null){
+            AppPurchase newPurchase = new AppPurchase();
+            newPurchase.setFkUser(requesterUserId);
+            newPurchase.setPurchasedDate(LocalDateTime.now());
+            newPurchase.setFkAppId(appId);
+            this.appPurchaseRepository.save(newPurchase);
+            NotificationInputDTO notificationInputDTO = new NotificationInputDTO();
+            notificationInputDTO.setAppId(appId);
+            notificationInputDTO.setType("New App Download");
+            notificationInputDTO.setMessage("App "+app.getName()+" downloaded once!");
+            this.notificationService.createUserNotification(app.getFkOwnerUserAccount(),notificationInputDTO);
+            return HttpStatus.OK.value();
+        }
+        //purchase exists already
+        if(app!=null && purchase != null){
+            return HttpStatus.FOUND.value();
+        }
+        else return HttpStatus.NOT_FOUND.value();
+
     }
 }

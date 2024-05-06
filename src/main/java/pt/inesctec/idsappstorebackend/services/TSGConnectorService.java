@@ -3,29 +3,20 @@ package pt.inesctec.idsappstorebackend.services;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RestTemplate;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import pt.inesctec.idsappstorebackend.exceptions.NotFoundException;
-
 import pt.inesctec.idsappstorebackend.models.ids.ConnectorResourcesDTO;
 import pt.inesctec.idsappstorebackend.models.ids.MetaDataBrokerFullDTO;
-
 import pt.inesctec.idsappstorebackend.models.ids.SelfDescriptionDTO;
-import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
 import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
-
-import static java.nio.charset.StandardCharsets.UTF_8;
 
 @Service
 @RequiredArgsConstructor

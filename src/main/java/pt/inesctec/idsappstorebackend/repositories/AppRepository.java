@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import pt.inesctec.idsappstorebackend.entities.App;
+
 import java.util.List;
 
 @Repository
@@ -27,6 +28,8 @@ public interface AppRepository extends JpaRepository<App, String> {
 
     @Query(value = "SELECT * FROM app a WHERE a.name = :appName", nativeQuery = true)
     App findByName(@Param("appName") String appName);
+
+    List<App> findByAppDownloads_FkUser(String fkUser);
 
 
 }

@@ -59,6 +59,8 @@ dependencies {
 
 	implementation group: 'io.github.ya-b', name: 'registry-client', version: '0.1.4'
 
+	implementation group: 'com.squareup.okhttp', name: 'okhttp', version: '2.7.5'
+
 	compileOnly 'org.projectlombok:lombok'
 	annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final', 'org.projectlombok:lombok', 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
 

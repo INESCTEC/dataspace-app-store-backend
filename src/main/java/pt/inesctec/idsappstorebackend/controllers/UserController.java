@@ -1,38 +1,43 @@
 package pt.inesctec.idsappstorebackend.controllers;
 
-import io.swagger.v3.oas.annotations.enums.ParameterIn;
-import io.swagger.v3.oas.annotations.headers.Header;
-import io.swagger.v3.oas.annotations.media.ArraySchema;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
-import pt.inesctec.idsappstorebackend.exceptions.*;
-import pt.inesctec.idsappstorebackend.models.*;
-import pt.inesctec.idsappstorebackend.services.IDPService;
-import pt.inesctec.idsappstorebackend.services.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import pt.inesctec.idsappstorebackend.exceptions.*;
+import pt.inesctec.idsappstorebackend.models.AuthDTO;
+import pt.inesctec.idsappstorebackend.models.NamedUserAccountDTO;
+import pt.inesctec.idsappstorebackend.models.ResetPasswordDTO;
+import pt.inesctec.idsappstorebackend.models.UserAccountDTO;
+import pt.inesctec.idsappstorebackend.services.IDPService;
+import pt.inesctec.idsappstorebackend.services.UserService;
 import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
 import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
 
-import java.util.*;
+import java.util.UUID;
 
 @CrossOrigin
 @RequiredArgsConstructor
 @RestController
 public class UserController {
 
+    @Autowired
     private final UserService userService;
+    @Autowired
     private final IDPService idp;
     private static final Logger LOG = LoggerFactory.getLogger(UserController.class);
 

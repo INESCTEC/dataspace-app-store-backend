@@ -1,12 +1,16 @@
 package pt.inesctec.idsappstorebackend.entities;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
 
-import java.util.Objects;
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
@@ -23,6 +27,9 @@ public class AppVersion {
     @Column(length = 10, columnDefinition = "varchar", nullable = false, updatable = false)
     private String appVersionId;
 
+    @CreationTimestamp
+    private LocalDateTime registrationDate;
+
     @Column
     private String versionComments;
 
@@ -37,17 +44,4 @@ public class AppVersion {
     //Certification status / level of one app
     @Column
     private String certificationStatus;
-
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof AppVersion that)) return false;
-        return Objects.equals(getAppVersionId(), that.getAppVersionId()) && Objects.equals(getVersionComments(), that.getVersionComments()) && Objects.equals(getFkAppId(), that.getFkAppId()) && Objects.equals(getDigest(), that.getDigest()) && Objects.equals(getVersion(), that.getVersion()) && Objects.equals(getCertificationStatus(), that.getCertificationStatus());
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(getAppVersionId(), getVersionComments(), getFkAppId(), getDigest(), getVersion(), getCertificationStatus());
-    }
 }

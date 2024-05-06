@@ -8,8 +8,6 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import pt.inesctec.idsappstorebackend.entities.AppStore;
 
-import java.util.UUID;
-
 @Repository
 public interface AppStoreRepository extends JpaRepository<AppStore, String> {
 

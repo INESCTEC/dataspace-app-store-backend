@@ -1,5 +1,6 @@
 package pt.inesctec.idsappstorebackend.controllers;
 
+import io.github.ya_b.registry.client.image.registry.ManifestHttp;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -9,6 +10,8 @@ import pt.inesctec.idsappstorebackend.exceptions.NotFoundException;
 import pt.inesctec.idsappstorebackend.services.DockerRegistryService;
 import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
 import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
+
+import java.util.Optional;
 
 
 @CrossOrigin
@@ -43,12 +46,18 @@ public class DockerRegistryController {
 
     @GetMapping(AppStorePaths.REGISTRY_PATH+"/digest")
     public ResponseEntity<?> getImageDigest(@RequestParam(name="image") String image) {
-        return ResponseEntity.ok(dockerRegistryService.getImageDigest(image));
+        String reply = dockerRegistryService.getImageDigest(image);
+        if(reply==null || reply.isEmpty())
+            return ResponseEntity.notFound().build();
+        else return ResponseEntity.ok(reply);
     }
 
     @GetMapping(AppStorePaths.REGISTRY_PATH+"/manifest")
     public ResponseEntity<?> getImageManifest(@RequestParam(name="image") String image) {
-        return ResponseEntity.ok(dockerRegistryService.getManifest(image));
+        Optional<ManifestHttp> reply = dockerRegistryService.getManifest(image);
+        if(reply==null || reply.isEmpty())
+            return ResponseEntity.notFound().build();
+        else return ResponseEntity.ok(reply);
     }
 
     @DeleteMapping(AppStorePaths.REGISTRY_PATH+AppStorePaths.REGISTRY_IMAGE_PATH+AppStorePaths.REGISTRY_IMAGE_TAG_PATH)
