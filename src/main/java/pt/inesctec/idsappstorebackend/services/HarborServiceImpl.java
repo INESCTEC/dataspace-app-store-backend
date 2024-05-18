@@ -106,7 +106,7 @@ public class HarborServiceImpl implements HarborService{
         HttpRequest request = HttpRequest.newBuilder()
                 .header("Content-Type", "application/json")
                 .headers("Authorization", "Basic "+ Base64.getEncoder().encodeToString((registryAuthUsername+":"+registryAuthPassword).getBytes(UTF_8)))
-                .uri(URI.create("https://registry.haslab-dataspace.pt/api/v2.0/projects/" + projectName))
+                .uri(URI.create(this.registryServer+this.registryVersion+"/projects/" + projectName))
                 .DELETE()
                 .build();
 
@@ -264,8 +264,8 @@ public class HarborServiceImpl implements HarborService{
 
         HttpRequest request = HttpRequest.newBuilder()
                 .header("Content-Type", "application/json")
-                .headers("Authorization", "Basic "+ Base64.getEncoder().encodeToString(("admin:Harbor12345").getBytes(UTF_8)))
-                .uri(URI.create("https://registry.haslab-dataspace.pt/api/v2.0/projects/" + projectName +"/repositories/"+repositoryName))
+                .headers("Authorization", "Basic "+ Base64.getEncoder().encodeToString((this.registryAuthUsername+":"+this.registryAuthPassword).getBytes(UTF_8)))
+                .uri(URI.create(this.registryServer+this.registryVersion+"/projects/" + projectName +"/repositories/"+repositoryName))
                 .DELETE()
                 .build();
 

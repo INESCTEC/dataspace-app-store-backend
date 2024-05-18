@@ -30,4 +30,6 @@ public interface UserService {
 
     NamedUserAccountDTO userInfo(Jwt principal);
 
+    public void patchUserIDSInfo(Jwt principal, String idsid, String curator, String maintainer);
+
 }

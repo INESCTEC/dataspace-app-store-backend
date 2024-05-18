@@ -18,10 +18,8 @@ import pt.inesctec.idsappstorebackend.exceptions.AuthException;
 import pt.inesctec.idsappstorebackend.models.AppCreateOrEditDTO;
 import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
 import pt.inesctec.idsappstorebackend.models.UploadFileResponseDTO;
-import pt.inesctec.idsappstorebackend.services.AppServiceImpl;
-import pt.inesctec.idsappstorebackend.services.FileStorageService;
-import pt.inesctec.idsappstorebackend.services.IDPService;
-import pt.inesctec.idsappstorebackend.services.TSGConnectorService;
+import pt.inesctec.idsappstorebackend.models.tsgConnector.TSGCoreContainerYAMLFilePOJO;
+import pt.inesctec.idsappstorebackend.services.*;
 import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
 import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
 
@@ -36,6 +34,7 @@ public class AppController {
     private final IDPService idp;
     private final FileStorageService fileStorageService;
     private final TSGConnectorService tsgConnectorService;
+    private final YamlProcessorServiceImpl yamlProcessorService;
 
     private static final Logger LOG = LoggerFactory.getLogger(AppController.class);
 
@@ -237,8 +236,8 @@ public class AppController {
 
 
     @PostMapping(AppStorePaths.APP_YAML_UPLOAD_PATH_URL)
-    public UploadFileResponseDTO uploadFile(@RequestParam("file") MultipartFile file) {
-        String fileName = fileStorageService.storeFile(file);
+    public UploadFileResponseDTO uploadFileOpenApiFile(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId) {
+        String fileName = fileStorageService.storeFile(file,appId);
 
         String fileDownloadUri = ServletUriComponentsBuilder.fromCurrentContextPath()
                 .path("/downloadFile/")
@@ -247,6 +246,28 @@ public class AppController {
 
         return new UploadFileResponseDTO(fileName, fileDownloadUri,
                 file.getContentType(), file.getSize());
+    }
+
+    @PostMapping(AppStorePaths.APP_VALUES_YAML_UPLOAD_PATH_URL)
+    public UploadFileResponseDTO uploadFileConnectorValuesYamlFile(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId) {
+        String fileName = fileStorageService.storeFile(file,appId);
+
+        String fileDownloadUri = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/downloadFile/")
+                .path(fileName)
+                .toUriString();
+
+        return new UploadFileResponseDTO(fileName, fileDownloadUri,
+                file.getContentType(), file.getSize());
+    }
+
+
+    @PostMapping(AppStorePaths.APP_STAGG_TESTS)
+    public void uploadFileConnectorValuesYamlFile(@PathVariable("appId") String appId) {
+        TSGCoreContainerYAMLFilePOJO yaml = yamlProcessorService.processInputFile(appId);
+
+        System.out.println(yaml);
+
     }
 
 }

@@ -19,6 +19,7 @@ import pt.inesctec.idsappstorebackend.utils.Hash;
 import java.io.IOException;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 
@@ -165,13 +166,23 @@ public class AppServiceImpl implements AppService{
             return 403; //forbiden. Requester user does not own the app being deleted.
         }
 
+        List<HarborResponse> repositoryRemovalReplyList = new ArrayList<>();
+        HarborResponse projectRemovalReply = null;
+
         String registryAppName = generateRegistryName(app.getName().toLowerCase());
         try {
             List<RepositoryReplyDTO> repositories = harborService.getRepositories(registryAppName,"false");
-            HarborResponse responseRemoval = null;
-            for(RepositoryReplyDTO repo : repositories){
-                responseRemoval = harborService.removeRepository(registryAppName,repo.getName().split("/")[1]);
+            if(!repositories.isEmpty()) {
+                for (RepositoryReplyDTO repo : repositories) {
+                    repositoryRemovalReplyList.add(harborService.removeRepository(registryAppName, repo.getName().split("/")[1]));
+                }
             }
+
+            //if all repos were removed, the project can be removed.
+            if(repositories.isEmpty() || repositoryRemovalReplyList.stream().allMatch(harborResponse -> harborResponse.getCode().equals("200"))){
+                projectRemovalReply = harborService.removeProject(registryAppName);
+            }
+
         } catch (IOException e) {
             throw new RuntimeException(e);
         } catch (InterruptedException e) {
@@ -179,9 +190,14 @@ public class AppServiceImpl implements AppService{
         } catch (HarborClientException e) {
             throw new RuntimeException(e);
         }
-        this.appRepository.deleteById(appID);
 
-        return 200;
+        if(projectRemovalReply.getCode().equals("200")){
+            this.appRepository.deleteById(appID);
+            return 200;
+        }
+        else{
+            return Integer.parseInt(projectRemovalReply.getCode());
+        }
     }
 
     @Override

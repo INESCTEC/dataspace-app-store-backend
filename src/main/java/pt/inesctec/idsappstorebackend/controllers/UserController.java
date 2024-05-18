@@ -19,10 +19,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import pt.inesctec.idsappstorebackend.exceptions.*;
-import pt.inesctec.idsappstorebackend.models.AuthDTO;
-import pt.inesctec.idsappstorebackend.models.NamedUserAccountDTO;
-import pt.inesctec.idsappstorebackend.models.ResetPasswordDTO;
-import pt.inesctec.idsappstorebackend.models.UserAccountDTO;
+import pt.inesctec.idsappstorebackend.models.*;
 import pt.inesctec.idsappstorebackend.services.IDPService;
 import pt.inesctec.idsappstorebackend.services.UserService;
 import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
@@ -160,6 +157,27 @@ public class UserController {
         } catch (AuthException e) {
             return new ResponseEntity<>(ResponseMessage.forbidden(), HttpStatus.FORBIDDEN);
         } catch (Exception e) {
+            return new ResponseEntity<>(ResponseMessage.internalServerError(), HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Operation(
+            summary = "Patch user info for IDS Identity Data",
+            description = "User account IDS Identity Data.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "Created",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ResponseMessage.class))),
+            @ApiResponse(responseCode = "500", description = "Internal Server Error",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ResponseMessage.class)))
+    })
+    @PatchMapping(AppStorePaths.USERS_UPDATE_IDS_INFO_PATH)
+    public ResponseEntity<?> patchIDSInfo(@Parameter(in = ParameterIn.HEADER, name = "Authorization",
+            description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,
+                                          @RequestBody UserAccountIDSInfoDTO userAccountIDSInfoDTO) {
+        try {
+            userService.patchUserIDSInfo(principal, userAccountIDSInfoDTO.getIdsid(), userAccountIDSInfoDTO.getCurator(), userAccountIDSInfoDTO.getMaintainer());
+            return new ResponseEntity<>(HttpStatus.CREATED);
+        }  catch (Exception e) {
             return new ResponseEntity<>(ResponseMessage.internalServerError(), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }

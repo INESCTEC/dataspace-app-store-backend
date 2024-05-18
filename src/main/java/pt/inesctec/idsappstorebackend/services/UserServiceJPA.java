@@ -198,4 +198,14 @@ UserServiceJPA implements UserService {
         return namedUserAccountDTO;
     }
 
+    public void patchUserIDSInfo(Jwt principal, String idsid, String curator, String maintainer){
+        String accountEmail = this.idp.getUserEmailByAuthenticationPrincipal(principal);
+        UserAccount userAccount = this.userRepository.findByEmail(accountEmail);
+        userAccount.setIdsid(idsid);
+        userAccount.setCurator(curator);
+        userAccount.setMaintainer(maintainer);
+
+        userRepository.save(userAccount);
+    }
+
 }

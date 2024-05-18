@@ -34,6 +34,14 @@ public class UserAccount {
     @Version
     private Integer version;
 
+    private String DAPS_URL;
+
+    private String idsid;
+
+    private String curator;
+
+    private String maintainer;
+
     @CreationTimestamp
     private LocalDateTime createdDate;
 
