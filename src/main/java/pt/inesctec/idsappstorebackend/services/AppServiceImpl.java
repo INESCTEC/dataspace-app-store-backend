@@ -2,6 +2,7 @@ package pt.inesctec.idsappstorebackend.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import pt.inesctec.idsappstorebackend.entities.App;
 import pt.inesctec.idsappstorebackend.entities.AppPurchase;
@@ -9,12 +10,14 @@ import pt.inesctec.idsappstorebackend.entities.AppVersion;
 import pt.inesctec.idsappstorebackend.exceptions.HarborClientException;
 import pt.inesctec.idsappstorebackend.exceptions.NotFoundException;
 import pt.inesctec.idsappstorebackend.models.*;
+import pt.inesctec.idsappstorebackend.models.harbor.Artifact;
 import pt.inesctec.idsappstorebackend.models.harbor.RepositoryReplyDTO;
 import pt.inesctec.idsappstorebackend.repositories.AppPurchaseRepository;
 import pt.inesctec.idsappstorebackend.repositories.AppRepository;
 import pt.inesctec.idsappstorebackend.repositories.AppVersionRepository;
 import pt.inesctec.idsappstorebackend.utils.CertificationLevels;
 import pt.inesctec.idsappstorebackend.utils.Hash;
+import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
 
 import java.io.IOException;
 import java.security.NoSuchAlgorithmException;
@@ -171,7 +174,7 @@ public class AppServiceImpl implements AppService{
 
         String registryAppName = generateRegistryName(app.getName().toLowerCase());
         try {
-            List<RepositoryReplyDTO> repositories = harborService.getRepositories(registryAppName,"false");
+            List<RepositoryReplyDTO> repositories = harborService.getRepositories(registryAppName);
             if(!repositories.isEmpty()) {
                 for (RepositoryReplyDTO repo : repositories) {
                     repositoryRemovalReplyList.add(harborService.removeRepository(registryAppName, repo.getName().split("/")[1]));
@@ -201,30 +204,24 @@ public class AppServiceImpl implements AppService{
     }
 
     @Override
-    public int deleteAppVersion(String appID,String version, String requesterUser) {
+    public int deleteAppVersion(String appID, String version, String requesterUser) {
         App app = this.appRepository.findByAppId(appID);
+        String appRegistryName = generateRegistryName(app.getName().toLowerCase());
+        HarborResponse artifactRemovalReply = null;
         if(!requesterUser.equals(app.getFkOwnerUserAccount())){
             return 403; //forbidden. Requester user does not own the app being deleted.
         }
-        List<AppVersion> appVersionList = app.getAppVersionList();
-        if(appVersionList!=null){
-            for(AppVersion appVersion : appVersionList){
-                //check if version exists in the registry tags list
-                if(appVersion.getAppVersionId().equals(version)){
-                    //delete image in registry
-                    try{
-                        dockerRegistryService.deleteImage(extractRepositoryName(app.getRegistryBaseURL()),appVersion.getVersion());
-                    }
-                    catch (RuntimeException ignored){
-
-                    }
-                    finally {
-                        this.appVersionRepository.deleteByAppVersion(appVersion.getAppVersionId());
-                    }
-                }
+        {
+            try {
+                artifactRemovalReply = this.harborService.removeRepositoryArtifact(appRegistryName,appRegistryName+"-core",version);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
             }
         }
-        return 200;
+        return Integer.parseInt(artifactRemovalReply.getCode());
+
     }
 
     public App getApp(String appId){
@@ -248,14 +245,14 @@ public class AppServiceImpl implements AppService{
         return registryBaseUrl.split("/")[1];
     }
 
-    private String generateRegistryName(String appName){
+    public String generateRegistryName(String appName){
         //remove all white space with dashes and limite max lenght to 20 chars if longer than that.
         String validatedName = appName.replaceAll("\\s+","-");
         if(validatedName.length()>15)
             validatedName=validatedName.substring(0,15);
         App app = this.appRepository.findByName(appName);
         //if the list is not empty, then the app must get a random name for the registry.
-        if(app!=null) {
+        if(app==null) {
             try {
                 validatedName= Hash.sha512(appName).substring(0,15);
             } catch (NoSuchAlgorithmException e) {
@@ -307,5 +304,20 @@ public class AppServiceImpl implements AppService{
         }
         else return HttpStatus.NOT_FOUND.value();
 
+    }
+
+    public List<Artifact> getappVersions(String appId){
+        App app = appRepository.findByAppId(appId);
+        String appRegistryName = generateRegistryName(app.getName().toLowerCase());
+        List<Artifact> artifacts = null;
+
+        try {
+            artifacts = this.harborService.getArtifact(appRegistryName,appRegistryName+"-core");
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        } catch (HarborClientException e) {
+            throw new RuntimeException(e);
+        }
+        return artifacts;
     }
 }

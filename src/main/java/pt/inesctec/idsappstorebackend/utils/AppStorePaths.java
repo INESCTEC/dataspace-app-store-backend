@@ -25,7 +25,8 @@ public final class AppStorePaths {
     public static final String APP_PATH_ID = APP_PATH + "/{appId}";
     public static final String APP_YAML_UPLOAD_PATH_URL = APP_PATH_ID + "/openapi";
     public static final String APP_VALUES_YAML_UPLOAD_PATH_URL = APP_PATH_ID + "/values";
-    public static final String APP_VERSION_PATH_ID = APP_PATH_ID + "/v/{appVersionId}";
+    public static final String APP_VERSION_PATH_ID = APP_PATH_ID + "/version/{appVersionId}";
+    public static final String APP_VERSIONS = APP_PATH_ID + "/versions";
 
     public static final String APP_STAGG_TESTS = APP_PATH_ID+"/staggFeature";
 

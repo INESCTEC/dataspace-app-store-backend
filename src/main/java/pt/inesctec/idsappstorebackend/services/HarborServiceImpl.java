@@ -239,8 +239,7 @@ public class HarborServiceImpl implements HarborService{
         return registryServer.split("//")[1].split("/api")[0];
     }
 
-
-    public List<RepositoryReplyDTO> getRepositories(String projectId, String q) throws IOException, HarborClientException {
+    public List<RepositoryReplyDTO> getRepositories(String projectId) throws IOException, HarborClientException {
         String url = registryServer + registryVersion + "/projects/" + projectId + "/repositories";
 
         Request request = new Request.Builder().url(url)
@@ -296,6 +295,50 @@ public class HarborServiceImpl implements HarborService{
         }
         result.setCode(Integer.toString(response.statusCode()));
         result.setMessage(res);
+        return result;
+    }
+
+    public HarborResponse removeRepositoryArtifact(String projectName, String repositoryName, String artifactId) throws IOException, InterruptedException {
+        HarborResponse result = new HarborResponse();
+        String res;
+        HttpClient client = HttpClient.newHttpClient();
+
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .header("Content-Type", "application/json")
+                .headers("Authorization", "Basic "+ Base64.getEncoder().encodeToString((this.registryAuthUsername+":"+this.registryAuthPassword).getBytes(UTF_8)))
+                .uri(URI.create(this.registryServer+this.registryVersion+"/projects/" + projectName +"/repositories/"+repositoryName+"/artifacts/"+artifactId))
+                .DELETE()
+                .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+        switch (response.statusCode()) {
+            case 200:
+                res = "Project deleted successfully.";
+                break;
+            case 400:
+                res = "Unsatisfied with constraints of the project creation.";
+                break;
+            case 401:
+                res = "User need to log in first.";
+                break;
+            case 403:
+                res = "Forbidden.";
+                break;
+            case 409:
+                res = "Project name already exists.";
+                break;
+            case 500:
+                res = "Unexpected internal errors.";
+                break;
+            default:
+                res = "Unknown.";
+                break;
+        }
+        result.setCode(Integer.toString(response.statusCode()));
+        result.setMessage(res);
+
         return result;
     }
 

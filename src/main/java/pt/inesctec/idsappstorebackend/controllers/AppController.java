@@ -15,14 +15,18 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pt.inesctec.idsappstorebackend.entities.App;
 import pt.inesctec.idsappstorebackend.exceptions.AuthException;
+import pt.inesctec.idsappstorebackend.exceptions.HarborClientException;
 import pt.inesctec.idsappstorebackend.models.AppCreateOrEditDTO;
 import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
 import pt.inesctec.idsappstorebackend.models.UploadFileResponseDTO;
+import pt.inesctec.idsappstorebackend.models.harbor.Artifact;
+import pt.inesctec.idsappstorebackend.models.harbor.RepositoryReplyDTO;
 import pt.inesctec.idsappstorebackend.models.tsgConnector.TSGCoreContainerYAMLFilePOJO;
 import pt.inesctec.idsappstorebackend.services.*;
 import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
 import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
 
+import java.io.IOException;
 import java.util.List;
 
 @CrossOrigin
@@ -35,6 +39,7 @@ public class AppController {
     private final FileStorageService fileStorageService;
     private final TSGConnectorService tsgConnectorService;
     private final YamlProcessorServiceImpl yamlProcessorService;
+    private final HarborServiceImpl harborService;
 
     private static final Logger LOG = LoggerFactory.getLogger(AppController.class);
 
@@ -172,7 +177,7 @@ public class AppController {
     @DeleteMapping(AppStorePaths.APP_VERSION_PATH_ID)
     public ResponseEntity<?> removeAppVersion(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId, @PathVariable("appVersionId") String appVersion){
         String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
-        App app = this.appService.getApp(appId);
+        App app = this.appService.getApp(appId);;
         if(app!=null){
             int reply = this.appService.deleteAppVersion(appId,appVersion,userAccount);
 
@@ -188,6 +193,8 @@ public class AppController {
         }
     }
 
+
+
     @GetMapping(AppStorePaths.APP_PATH+"/all")
     public ResponseEntity<List<App>> getAllApps(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId){
         List<App> appList = this.appService.getAllApps(appStoreId);
@@ -198,7 +205,6 @@ public class AppController {
         }
     }
 
-    @GetMapping(AppStorePaths.APP_PATH+"/purchased")
     public ResponseEntity<List<App>> getAllPurchasedApps(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId){
         String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
         List<App> appList = this.appService.getDownloadedAppsByUser(userAccount);
@@ -233,7 +239,15 @@ public class AppController {
         }
     }
 
-
+    @GetMapping(AppStorePaths.APP_VERSIONS)
+    public ResponseEntity<List<Artifact>> getAAppVersions(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId){
+        List<Artifact> artifacts = this.appService.getappVersions(appId);
+        if(artifacts.isEmpty())
+            return ResponseEntity.notFound().build();
+        else{
+            return ResponseEntity.ok(artifacts);
+        }
+    }
 
     @PostMapping(AppStorePaths.APP_YAML_UPLOAD_PATH_URL)
     public UploadFileResponseDTO uploadFileOpenApiFile(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId) {
@@ -264,9 +278,10 @@ public class AppController {
 
     @PostMapping(AppStorePaths.APP_STAGG_TESTS)
     public void uploadFileConnectorValuesYamlFile(@PathVariable("appId") String appId) {
-        TSGCoreContainerYAMLFilePOJO yaml = yamlProcessorService.processInputFile(appId);
+        //TSGCoreContainerYAMLFilePOJO yaml = yamlProcessorService.processInputFile(appId);
 
-        System.out.println(yaml);
+
+        System.out.println("checker");
 
     }
 

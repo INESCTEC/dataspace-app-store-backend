@@ -20,7 +20,7 @@ public interface AppService {
 
     int deleteApp(String appID, String requesterUser);
 
-    int deleteAppVersion(String appID, String version, String requesterUser);
+    public int deleteAppVersion(String appID,String version, String requesterUser);
 
     App getApp(String appId);
 
