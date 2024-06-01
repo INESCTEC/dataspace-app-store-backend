@@ -1,10 +1,7 @@
 package pt.inesctec.idsappstorebackend.services;
 
 import org.springframework.security.oauth2.jwt.Jwt;
-import pt.inesctec.idsappstorebackend.models.AuthDTO;
-import pt.inesctec.idsappstorebackend.models.NamedUserAccountDTO;
-import pt.inesctec.idsappstorebackend.models.ResetPasswordDTO;
-import pt.inesctec.idsappstorebackend.models.UserAccountDTO;
+import pt.inesctec.idsappstorebackend.models.*;
 
 import java.util.UUID;
 
@@ -31,5 +28,7 @@ public interface UserService {
     NamedUserAccountDTO userInfo(Jwt principal);
 
     public void patchUserIDSInfo(Jwt principal, String idsid, String curator, String maintainer);
+
+    public UserAccountIDSInfoDTO getUserIDSInfo(Jwt principal);
 
 }

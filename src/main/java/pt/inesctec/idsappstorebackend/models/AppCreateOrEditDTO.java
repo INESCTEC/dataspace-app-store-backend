@@ -26,6 +26,8 @@ public class AppCreateOrEditDTO {
     //the URL where the public specification will be available
     private String openAPIURL;
 
+    private String deployURL;
+
     //App type
     private String type;
 

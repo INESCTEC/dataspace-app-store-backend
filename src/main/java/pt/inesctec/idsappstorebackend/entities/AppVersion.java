@@ -10,6 +10,8 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
 
+import java.sql.Time;
+import java.sql.Timestamp;
 import java.time.LocalDateTime;
 
 @Getter
@@ -28,7 +30,7 @@ public class AppVersion {
     private String appVersionId;
 
     @CreationTimestamp
-    private LocalDateTime registrationDate;
+    private Timestamp registrationDate;
 
     @Column
     private String versionComments;

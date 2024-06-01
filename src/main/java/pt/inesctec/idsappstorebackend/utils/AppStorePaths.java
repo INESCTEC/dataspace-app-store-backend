@@ -11,7 +11,7 @@ public final class AppStorePaths {
     public static final String USERS_RESET_PASSWORD_PATH = "${base-path}/users/reset-password";
     public static final String USERS_CHANGE_PASSWORD_PATH = "${base-path}/users/change-password";
 
-    public static final String USERS_UPDATE_IDS_INFO_PATH = "${base-path}/users/update-ids-info";
+    public static final String USERS_UPDATE_IDS_INFO_PATH = "${base-path}/users/ids-info";
     public static final String USERS_PATH_ID = USERS_PATH + "/{userId}";
     public static final String USERS_SIGNUP_PATH = USERS_PATH + "/signup";
     public static final String USERS_LOGIN_PATH = USERS_PATH + "/login";

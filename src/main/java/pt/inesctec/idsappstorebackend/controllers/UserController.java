@@ -183,6 +183,31 @@ public class UserController {
     }
 
     @Operation(
+            summary = "Get user info for IDS Identity Data",
+            description = "User account IDS Identity Data.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "OK",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ResponseMessage.class))),
+            @ApiResponse(responseCode = "500", description = "Internal Server Error",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ResponseMessage.class)))
+    })
+    @GetMapping(AppStorePaths.USERS_UPDATE_IDS_INFO_PATH)
+    public ResponseEntity<UserAccountIDSInfoDTO> getIDSInfo(@Parameter(in = ParameterIn.HEADER, name = "Authorization",
+            description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal) {
+        UserAccountIDSInfoDTO userAccountIDSInfoDTO = null;
+        try {
+            userAccountIDSInfoDTO = userService.getUserIDSInfo(principal);
+
+        }  catch (Exception e) {
+        }
+        if(userAccountIDSInfoDTO!=null){
+            return ResponseEntity.ok(userAccountIDSInfoDTO);
+        }
+        else
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+    }
+
+    @Operation(
             summary = "Reset password",
             description = "User account password reset.")
     @ApiResponses(value = {
