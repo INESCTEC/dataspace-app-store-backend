@@ -21,6 +21,8 @@ import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
 
 import java.io.IOException;
 import java.security.NoSuchAlgorithmException;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -60,12 +62,13 @@ public class AppServiceImpl implements AppService{
             app.setActive(false);
             app.setVisible(true);
             app.setDescription(appDTO.getDescription());
-            app.setRegistrationDate(LocalDateTime.now());
+            app.setRegistrationDate(Timestamp.from(Instant.now()));
             app.setName(appDTO.getName());
             app.setProvider(appDTO.getProvider());
             app.setBuiltForConnector(appDTO.getBuiltForConnector());
             app.setConnectorVersion(appDTO.getConnectorVersion());
             app.setOpenAPIURL(appDTO.getOpenAPIURL());
+            app.setDeployURL(appDTO.getDeployURL());
             app.setFkOwnerUserAccount(userAccount);
             app.setFkAppStoreId(appStoreId);
             app.setCertificationStatus(CertificationLevels.NOT_CERTIFIED);

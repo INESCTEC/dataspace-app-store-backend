@@ -17,10 +17,7 @@ import pt.inesctec.idsappstorebackend.exceptions.InvalidEmailException;
 import pt.inesctec.idsappstorebackend.exceptions.NotFoundException;
 import pt.inesctec.idsappstorebackend.exceptions.WeakPasswordException;
 import pt.inesctec.idsappstorebackend.mappers.UserAccountMapper;
-import pt.inesctec.idsappstorebackend.models.AuthDTO;
-import pt.inesctec.idsappstorebackend.models.NamedUserAccountDTO;
-import pt.inesctec.idsappstorebackend.models.ResetPasswordDTO;
-import pt.inesctec.idsappstorebackend.models.UserAccountDTO;
+import pt.inesctec.idsappstorebackend.models.*;
 import pt.inesctec.idsappstorebackend.repositories.UserDeletedDataRepository;
 import pt.inesctec.idsappstorebackend.repositories.UserLogRepository;
 import pt.inesctec.idsappstorebackend.repositories.UserRepository;
@@ -206,6 +203,12 @@ UserServiceJPA implements UserService {
         userAccount.setMaintainer(maintainer);
 
         userRepository.save(userAccount);
+    }
+
+    public UserAccountIDSInfoDTO getUserIDSInfo(Jwt principal){
+        String accountEmail = this.idp.getUserEmailByAuthenticationPrincipal(principal);
+        UserAccount userAccount = this.userRepository.findByEmail(accountEmail);
+        return new UserAccountIDSInfoDTO(userAccount.getIdsid(),userAccount.getCurator(),userAccount.getMaintainer());
     }
 
 }

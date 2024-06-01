@@ -7,6 +7,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
 
+import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -35,7 +36,7 @@ public class App {
     private boolean visible;
 
     @CreationTimestamp
-    private LocalDateTime registrationDate;
+    private Timestamp registrationDate;
 
     //Description of the app characteristics - intentions.
     @Column
@@ -60,6 +61,10 @@ public class App {
     //the URL where the public specification will be available
     @Column
     private String openAPIURL;
+
+    //the URL where the public app is available
+    @Column
+    private String deployURL;
 
     //the base URL that will be provided for an APP to be pushed to the registry
     @Column
