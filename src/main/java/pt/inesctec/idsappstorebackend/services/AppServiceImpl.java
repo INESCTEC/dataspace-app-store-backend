@@ -96,8 +96,14 @@ public class AppServiceImpl implements AppService{
             appInRepo.setDescription(appDTO.getDescription());
         if(!appDTO.getOpenAPIURL().isEmpty())
             appInRepo.setOpenAPIURL(appDTO.getOpenAPIURL());
+        if(!appDTO.getDeployURL().isEmpty())
+            appInRepo.setDeployURL(appDTO.getDeployURL());
         if(!appDTO.getType().isEmpty())
             appInRepo.setType(appDTO.getType());
+        if(!appDTO.getProvider().isEmpty())
+            appInRepo.setProvider(appDTO.getProvider().toUpperCase());
+
+        appInRepo.setBillable((appDTO.isBillable()));
         appRepository.save(appInRepo);
         return 202;
     }

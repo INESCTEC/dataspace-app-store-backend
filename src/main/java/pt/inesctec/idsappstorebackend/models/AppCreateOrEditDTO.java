@@ -31,4 +31,6 @@ public class AppCreateOrEditDTO {
     //App type
     private String type;
 
+    private boolean billable;
+
 }
