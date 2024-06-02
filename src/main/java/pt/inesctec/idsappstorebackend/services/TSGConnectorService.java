@@ -13,6 +13,7 @@ import pt.inesctec.idsappstorebackend.exceptions.NotFoundException;
 import pt.inesctec.idsappstorebackend.models.ids.ConnectorResourcesDTO;
 import pt.inesctec.idsappstorebackend.models.ids.MetaDataBrokerFullDTO;
 import pt.inesctec.idsappstorebackend.models.ids.SelfDescriptionDTO;
+import pt.inesctec.idsappstorebackend.models.tsgConnector.TSGCoreContainerYAMLFilePOJO;
 import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
@@ -21,6 +22,8 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class TSGConnectorService implements IDSService{
+
+    private final YamlProcessorServiceImpl yamlProcessorService;
 
     @Value("${ids.metadataBroker-url}")
     private String idsBrokerURL;
@@ -108,5 +111,11 @@ public class TSGConnectorService implements IDSService{
             throw new RuntimeException(e);
         }
         return entities;
+    }
+
+    public void generateAppDeployConfigurationForTSGConnector(String appId,String appVersion){
+        TSGCoreContainerYAMLFilePOJO confPojo = yamlProcessorService.processInputFile(appId,appVersion);
+
+
     }
 }

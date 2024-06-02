@@ -250,8 +250,8 @@ public class AppController {
     }
 
     @PostMapping(AppStorePaths.APP_YAML_UPLOAD_PATH_URL)
-    public UploadFileResponseDTO uploadFileOpenApiFile(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId) {
-        String fileName = fileStorageService.storeFile(file,appId);
+    public UploadFileResponseDTO uploadFileOpenApiFile(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId,@PathVariable("appVersion") String appVersion) {
+        String fileName = fileStorageService.storeFile(file,appId,appVersion);
 
         String fileDownloadUri = ServletUriComponentsBuilder.fromCurrentContextPath()
                 .path("/downloadFile/")
@@ -263,8 +263,8 @@ public class AppController {
     }
 
     @PostMapping(AppStorePaths.APP_VALUES_YAML_UPLOAD_PATH_URL)
-    public UploadFileResponseDTO uploadFileConnectorValuesYamlFile(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId) {
-        String fileName = fileStorageService.storeFile(file,appId);
+    public UploadFileResponseDTO uploadFileConnectorValuesYamlFile(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId, @PathVariable("appVersion") String appVersion) {
+        String fileName = fileStorageService.storeFile(file,appId,appVersion);
 
         String fileDownloadUri = ServletUriComponentsBuilder.fromCurrentContextPath()
                 .path("/downloadFile/")
@@ -277,9 +277,8 @@ public class AppController {
 
 
     @PostMapping(AppStorePaths.APP_STAGG_TESTS)
-    public void uploadFileConnectorValuesYamlFile(@PathVariable("appId") String appId) {
-        //TSGCoreContainerYAMLFilePOJO yaml = yamlProcessorService.processInputFile(appId);
-
+    public void uploadFileConnectorValuesYamlFile(@PathVariable("appId") String appId,@PathVariable("appVersion") String appVersion) {
+        tsgConnectorService.generateAppDeployConfigurationForTSGConnector(appId,appVersion);
 
         System.out.println("checker");
 

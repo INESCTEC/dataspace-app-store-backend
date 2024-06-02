@@ -49,9 +49,9 @@ public class FileStorageServiceImpl implements FileStorageService {
         }
     }
 
-    public String storeFile(MultipartFile file,String newFileName) {
+    public String storeFile(MultipartFile file,String newFileName,String version) {
         // Normalize file name
-        String fileName = StringUtils.cleanPath(Objects.requireNonNull(newFileName+"-openAPI.yaml"));
+        String fileName = StringUtils.cleanPath(Objects.requireNonNull(newFileName+"-"+version+".yaml"));
 
         try {
             // Check if the file's name contains invalid characters
