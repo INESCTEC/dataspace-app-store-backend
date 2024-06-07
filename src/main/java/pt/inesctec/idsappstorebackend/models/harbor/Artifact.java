@@ -164,4 +164,14 @@ public class Artifact {
     public void setType(String type) {
         this.type = type;
     }
+
+    public boolean contains(String tag){
+        boolean contains = false;
+        for(Tag tagEntry : this.getTags()){
+            if(tagEntry.getName().equals(tag)){
+                contains=true;
+            }
+        }
+        return contains;
+    }
 }

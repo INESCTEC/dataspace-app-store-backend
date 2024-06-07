@@ -2,6 +2,9 @@ package pt.inesctec.idsappstorebackend.models.tsgConnector;
 
 public class Container {
 
+    public static final String DATA_APP = "data-app";
+    public static final String HELPER = "helper";
+
     private String type;
     private String name;
     private String image;
@@ -9,6 +12,16 @@ public class Container {
     private Config config;
     private Service[] services;
     private Environment[] environment;
+
+    public Container(String type, String name, String image, String apiKey, Config config, Service[] services, Environment[] environment) {
+        this.type = type;
+        this.name = name;
+        this.image = image;
+        this.apiKey = apiKey;
+        this.config = config;
+        this.services = services;
+        this.environment = environment;
+    }
 
     public String getType() { return type; }
     public void setType(String value) { this.type = value; }

@@ -15,7 +15,7 @@ import java.util.Optional;
 
 
 @CrossOrigin
-@RestController
+
 @RequiredArgsConstructor
 public class DockerRegistryController {
 
