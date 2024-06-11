@@ -3,9 +3,11 @@ package pt.inesctec.idsappstorebackend.controllers;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -14,19 +16,22 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pt.inesctec.idsappstorebackend.entities.App;
+import pt.inesctec.idsappstorebackend.exceptions.AppNotFoundException;
 import pt.inesctec.idsappstorebackend.exceptions.AuthException;
-import pt.inesctec.idsappstorebackend.exceptions.HarborClientException;
 import pt.inesctec.idsappstorebackend.models.AppCreateOrEditDTO;
 import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
 import pt.inesctec.idsappstorebackend.models.UploadFileResponseDTO;
 import pt.inesctec.idsappstorebackend.models.harbor.Artifact;
-import pt.inesctec.idsappstorebackend.models.harbor.RepositoryReplyDTO;
+import pt.inesctec.idsappstorebackend.models.tsgConnector.Container;
 import pt.inesctec.idsappstorebackend.models.tsgConnector.TSGCoreContainerYAMLFilePOJO;
 import pt.inesctec.idsappstorebackend.services.*;
 import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
 import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
 
-import java.io.IOException;
+import java.net.MalformedURLException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Arrays;
 import java.util.List;
 
 @CrossOrigin
@@ -40,6 +45,15 @@ public class AppController {
     private final TSGConnectorService tsgConnectorService;
     private final YamlProcessorServiceImpl yamlProcessorService;
     private final HarborServiceImpl harborService;
+
+    @Value("${file.upload-dir}")
+    private String yamlFileServerDirPath;
+
+    @Value("${app.deployURL}")
+    private String appDeployUrl;
+
+    @Value("${app.deployURLFilesFolder}")
+    private String appDeployFilesConfigFolder;
 
     private static final Logger LOG = LoggerFactory.getLogger(AppController.class);
 
@@ -62,7 +76,7 @@ public class AppController {
     @PatchMapping(AppStorePaths.APP_PATH_ID)
     public ResponseEntity<?> editApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId, @RequestBody AppCreateOrEditDTO appDTO) throws AuthException {
         String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
-        int reply = appService.editApp(appId,appDTO,appStoreId,userAccount);
+        int reply = appService.editApp(appId,appDTO,userAccount);
         if(reply==202){
             return ResponseEntity.accepted().build();
         }
@@ -193,8 +207,6 @@ public class AppController {
         }
     }
 
-
-
     @GetMapping(AppStorePaths.APP_PATH+"/all")
     public ResponseEntity<List<App>> getAllApps(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId){
         List<App> appList = this.appService.getAllApps(appStoreId);
@@ -226,8 +238,6 @@ public class AppController {
         }
     }
 
-
-
     @GetMapping(AppStorePaths.MY_APP_PATH)
     public ResponseEntity<List<App>> getAllUserApps(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal){
         String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
@@ -250,38 +260,69 @@ public class AppController {
     }
 
     @PostMapping(AppStorePaths.APP_YAML_UPLOAD_PATH_URL)
-    public UploadFileResponseDTO uploadFileOpenApiFile(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId) {
-        String fileName = fileStorageService.storeFile(file,appId);
+    public UploadFileResponseDTO uploadFileOpenApiFile(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId,@PathVariable("appVersion") String appVersion) {
+        String fileName = yamlProcessorService.generateFullOpenAPIFilePath(appId,appVersion);
+        fileStorageService.storeFile(file,fileName);
 
         String fileDownloadUri = ServletUriComponentsBuilder.fromCurrentContextPath()
                 .path("/downloadFile/")
                 .path(fileName)
                 .toUriString();
+
+        this.appService.updateOpenAPIURL(appId,yamlProcessorService.generateDeployOpenAPIFilePath(appId,appVersion));
 
         return new UploadFileResponseDTO(fileName, fileDownloadUri,
                 file.getContentType(), file.getSize());
     }
 
     @PostMapping(AppStorePaths.APP_VALUES_YAML_UPLOAD_PATH_URL)
-    public UploadFileResponseDTO uploadFileConnectorValuesYamlFile(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId) {
-        String fileName = fileStorageService.storeFile(file,appId);
+    public ResponseEntity<?> uploadFileConnectorValuesYamlFile(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @RequestParam("file") MultipartFile file, @PathVariable("appId") String appId, @PathVariable("appVersion") String appVersion) {
+        String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
+        if(!file.getContentType().equals("application/x-yaml")){
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only application/x-yaml files are eligible.");
+        }
+        if(file.getSize() > 10000){ // file size of 10 KB
+             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("File is too large. Limit is 3KB");
+        }
 
+        String fileName = yamlProcessorService.generateFullTSGConfValuesPath(appId,appVersion);
+        fileStorageService.storeFile(file,fileName);
         String fileDownloadUri = ServletUriComponentsBuilder.fromCurrentContextPath()
                 .path("/downloadFile/")
                 .path(fileName)
                 .toUriString();
-
-        return new UploadFileResponseDTO(fileName, fileDownloadUri,
-                file.getContentType(), file.getSize());
+        return ResponseEntity.ok(new UploadFileResponseDTO(fileName, fileDownloadUri, file.getContentType(), file.getSize()));
     }
 
+    @GetMapping (AppStorePaths.APP_TSG_CONFIG)
+    public ResponseEntity<Resource> tsgConfigGenerator(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId, @PathVariable("appVersion") String appVersion) {
+        Path fileStorageLocation = Paths.get(yamlFileServerDirPath);
+        String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
+        TSGCoreContainerYAMLFilePOJO pojo = null;
+        Resource resource = null;
+        try {
+            pojo = tsgConnectorService.createAppConnectorDeployConfiguration(appId,appVersion,userAccount);
+            String filePath = yamlProcessorService.processOutputFile(pojo,appId,appVersion);
+            Path file = fileStorageLocation.resolve(filePath).normalize();
+            resource = new UrlResource(file.toUri());
+        } catch (AppNotFoundException e) {
+            throw new RuntimeException(e);
+        } catch (MalformedURLException e) {
+            throw new RuntimeException(e);
+        }
+
+        this.appService.updateDeployURL(appId,pojo.getContainerDeployURL());
+
+        if(resource.exists() || resource.isReadable()){
+            return ResponseEntity.ok().body(resource);
+        }
+        else {
+            return ResponseEntity.notFound().build();
+        }
+    }
 
     @PostMapping(AppStorePaths.APP_STAGG_TESTS)
-    public void uploadFileConnectorValuesYamlFile(@PathVariable("appId") String appId) {
-        //TSGCoreContainerYAMLFilePOJO yaml = yamlProcessorService.processInputFile(appId);
-
-
-        System.out.println("checker");
+    public void staggGeature(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId,@PathVariable("appVersion") String appVersion) {
 
     }
 

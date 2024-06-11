@@ -1,6 +1,7 @@
 package pt.inesctec.idsappstorebackend.services;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -40,6 +41,12 @@ public class AppServiceImpl implements AppService{
     private final NotificationService notificationService;
 
     private final HarborServiceImpl harborService;
+
+    @Value("${app.deployURL}")
+    private String appDeployUrl;
+
+    @Value("${app.deployURLFilesFolder}")
+    private String appDeployFilesConfigFolder;
 
     @Override
     public int createApp(AppCreateOrEditDTO appDTO, String userAccount, String appStoreId) {
@@ -81,7 +88,7 @@ public class AppServiceImpl implements AppService{
     }
 
     @Override
-    public int editApp(String appId,AppCreateOrEditDTO appDTO, String appStoreId, String requesterUser) {
+    public int editApp(String appId,AppCreateOrEditDTO appDTO, String requesterUser) {
         App appInRepo = this.appRepository.findByAppId(appId);
         if(!requesterUser.equals(appInRepo.getFkOwnerUserAccount()))
             return 403; // forbidden. Requester user does not own app.
@@ -96,8 +103,15 @@ public class AppServiceImpl implements AppService{
             appInRepo.setDescription(appDTO.getDescription());
         if(!appDTO.getOpenAPIURL().isEmpty())
             appInRepo.setOpenAPIURL(appDTO.getOpenAPIURL());
+            appInRepo.setOpenAPIURL(appDTO.getOpenAPIURL());
+        if(!appDTO.getDeployURL().isEmpty())
+            appInRepo.setDeployURL(appDTO.getDeployURL());
         if(!appDTO.getType().isEmpty())
             appInRepo.setType(appDTO.getType());
+        if(!appDTO.getProvider().isEmpty())
+            appInRepo.setProvider(appDTO.getProvider().toUpperCase());
+
+        appInRepo.setBillable((appDTO.isBillable()));
         appRepository.save(appInRepo);
         return 202;
     }
@@ -322,5 +336,17 @@ public class AppServiceImpl implements AppService{
             throw new RuntimeException(e);
         }
         return artifacts;
+    }
+
+    public void updateOpenAPIURL(String appId, String fileName){
+        App app = getApp(appId);
+        app.setOpenAPIURL(this.appDeployUrl+fileName);
+        this.appRepository.save(app);
+    }
+
+    public void updateDeployURL(String appId, String imageName){
+        App app = getApp(appId);
+        app.setDeployURL(imageName);
+        this.appRepository.save(app);
     }
 }

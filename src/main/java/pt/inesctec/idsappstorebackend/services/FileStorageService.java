@@ -20,9 +20,7 @@ public interface FileStorageService  {
 
     void FileStorageService(FileStorageProperties fileStorageProperties);
 
-     String storeFile(MultipartFile file,String newFileName);
+    void storeFile(MultipartFile file,String fileName);
 
     Resource loadFileAsResource(String fileName);
-
-    String storeFile2(MultipartFile file,String basePathDirectory);
 }

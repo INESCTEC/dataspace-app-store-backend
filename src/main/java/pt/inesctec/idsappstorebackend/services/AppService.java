@@ -10,7 +10,7 @@ public interface AppService {
 
     int createApp(AppCreateOrEditDTO appDTO, String userAccount, String appStoreId);
 
-    int editApp(String appId,AppCreateOrEditDTO appDTO, String appStoreId, String requesterUser);
+    int editApp(String appId,AppCreateOrEditDTO appDTO, String requesterUser);
 
     int createAppVersion(String appID, AppVersionDTO appVersionDTO, String requesterUser);
 
@@ -32,4 +32,5 @@ public interface AppService {
 
     int purchaseApp(String appId, String requesterUserId);
 
+    void updateOpenAPIURL(String appId, String fileName);
 }
