@@ -23,8 +23,8 @@ public final class AppStorePaths {
     public static final String APP_PATH = STORE_PATH + "/{appStoreId}/app";
     public static final String MY_APP_PATH = STORE_PATH + "/{appStoreId}/app/my-apps";
     public static final String APP_PATH_ID = APP_PATH + "/{appId}";
-    public static final String APP_YAML_UPLOAD_PATH_URL = APP_PATH_ID + "/openapi";
     public static final String APP_VERSION_PATH_ID = APP_PATH_ID + "/version/{appVersion}";
+    public static final String APP_YAML_UPLOAD_PATH_URL = APP_VERSION_PATH_ID + "/openapi";
     public static final String APP_VALUES_YAML_UPLOAD_PATH_URL = APP_VERSION_PATH_ID + "/values";
     public static final String APP_VERSIONS = APP_PATH_ID + "/versions";
     public static final String APP_TSG_CONFIG = APP_VERSION_PATH_ID+"/tsg-config";
