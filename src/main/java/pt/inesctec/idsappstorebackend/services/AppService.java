@@ -3,6 +3,8 @@ package pt.inesctec.idsappstorebackend.services;
 import pt.inesctec.idsappstorebackend.entities.App;
 import pt.inesctec.idsappstorebackend.models.AppCreateOrEditDTO;
 import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
+import pt.inesctec.idsappstorebackend.models.harbor.Artifact;
+import pt.inesctec.idsappstorebackend.models.harbor.Tag;
 
 import java.util.List;
 
@@ -33,4 +35,8 @@ public interface AppService {
     int purchaseApp(String appId, String requesterUserId);
 
     void updateOpenAPIURL(String appId, String fileName);
+
+    List<Tag> getappVersionTags(String appId);
+
+    List<Artifact> getappVersions(String appId);
 }

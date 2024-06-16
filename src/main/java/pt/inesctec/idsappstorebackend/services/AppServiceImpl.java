@@ -13,6 +13,7 @@ import pt.inesctec.idsappstorebackend.exceptions.NotFoundException;
 import pt.inesctec.idsappstorebackend.models.*;
 import pt.inesctec.idsappstorebackend.models.harbor.Artifact;
 import pt.inesctec.idsappstorebackend.models.harbor.RepositoryReplyDTO;
+import pt.inesctec.idsappstorebackend.models.harbor.Tag;
 import pt.inesctec.idsappstorebackend.repositories.AppPurchaseRepository;
 import pt.inesctec.idsappstorebackend.repositories.AppRepository;
 import pt.inesctec.idsappstorebackend.repositories.AppVersionRepository;
@@ -102,7 +103,6 @@ public class AppServiceImpl implements AppService{
         if(!appDTO.getDescription().isEmpty())
             appInRepo.setDescription(appDTO.getDescription());
         if(!appDTO.getOpenAPIURL().isEmpty())
-            appInRepo.setOpenAPIURL(appDTO.getOpenAPIURL());
             appInRepo.setOpenAPIURL(appDTO.getOpenAPIURL());
         if(!appDTO.getDeployURL().isEmpty())
             appInRepo.setDeployURL(appDTO.getDeployURL());
@@ -336,6 +336,27 @@ public class AppServiceImpl implements AppService{
             throw new RuntimeException(e);
         }
         return artifacts;
+    }
+
+    public List<Tag> getappVersionTags(String appId){
+        App app = appRepository.findByAppId(appId);
+        String appRegistryName = generateRegistryName(app.getName().toLowerCase());
+        List<Artifact> artifacts = null;
+
+        try {
+            artifacts = this.harborService.getArtifact(appRegistryName,appRegistryName+"-core");
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        } catch (HarborClientException e) {
+            throw new RuntimeException(e);
+        }
+        List<Tag> tags = new ArrayList<>();
+        if(artifacts!=null){
+            for(Artifact artifact :artifacts){
+                tags.add(artifact.getTags().get(0));
+            }
+        }
+       return tags;
     }
 
     public void updateOpenAPIURL(String appId, String fileName){

@@ -22,6 +22,7 @@ import pt.inesctec.idsappstorebackend.models.AppCreateOrEditDTO;
 import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
 import pt.inesctec.idsappstorebackend.models.UploadFileResponseDTO;
 import pt.inesctec.idsappstorebackend.models.harbor.Artifact;
+import pt.inesctec.idsappstorebackend.models.harbor.Tag;
 import pt.inesctec.idsappstorebackend.models.tsgConnector.Container;
 import pt.inesctec.idsappstorebackend.models.tsgConnector.TSGCoreContainerYAMLFilePOJO;
 import pt.inesctec.idsappstorebackend.services.*;
@@ -250,17 +251,23 @@ public class AppController {
     }
 
     @GetMapping(AppStorePaths.APP_VERSIONS)
-    public ResponseEntity<List<Artifact>> getAAppVersions(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId){
-        List<Artifact> artifacts = this.appService.getappVersions(appId);
-        if(artifacts.isEmpty())
+    public ResponseEntity<List<Tag>> getAAppVersions(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId){
+        List<Tag> tags = this.appService.getappVersionTags(appId);
+        if(tags.isEmpty())
             return ResponseEntity.notFound().build();
         else{
-            return ResponseEntity.ok(artifacts);
+            return ResponseEntity.ok(tags);
         }
     }
 
     @PostMapping(AppStorePaths.APP_YAML_UPLOAD_PATH_URL)
-    public UploadFileResponseDTO uploadFileOpenApiFile(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId,@PathVariable("appVersion") String appVersion) {
+    public ResponseEntity<?> uploadFileOpenApiFile(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId,@PathVariable("appVersion") String appVersion) {
+        if(!file.getContentType().equals("application/x-yaml")){
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only application/x-yaml files are eligible.");
+        }
+        if(file.getSize() > 10000){ // file size of 10 KB
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("File is too large. Limit is 10KB");
+        }
         String fileName = yamlProcessorService.generateFullOpenAPIFilePath(appId,appVersion);
         fileStorageService.storeFile(file,fileName);
 
@@ -271,8 +278,7 @@ public class AppController {
 
         this.appService.updateOpenAPIURL(appId,yamlProcessorService.generateDeployOpenAPIFilePath(appId,appVersion));
 
-        return new UploadFileResponseDTO(fileName, fileDownloadUri,
-                file.getContentType(), file.getSize());
+        return ResponseEntity.ok(new UploadFileResponseDTO(fileName, fileDownloadUri,file.getContentType(), file.getSize()));
     }
 
     @PostMapping(AppStorePaths.APP_VALUES_YAML_UPLOAD_PATH_URL)
@@ -282,7 +288,7 @@ public class AppController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only application/x-yaml files are eligible.");
         }
         if(file.getSize() > 10000){ // file size of 10 KB
-             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("File is too large. Limit is 3KB");
+             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("File is too large. Limit is 10KB");
         }
 
         String fileName = yamlProcessorService.generateFullTSGConfValuesPath(appId,appVersion);
