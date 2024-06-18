@@ -54,6 +54,7 @@ UserServiceJPA implements UserService {
         String accessToken = IDPService.login(auth.getEmail(), auth.getPassword());
         UserAccount userAccount = userRepository.findByEmail(auth.getEmail());
         userAccount.setLoginDate(LocalDateTime.now());
+
         userRepository.save(userAccount);
         UserAccountDTO userAccountDTO = userAccountMapper.userAccountToUserAccountDto(userAccount);
         userAccountDTO.setAccessToken(accessToken);

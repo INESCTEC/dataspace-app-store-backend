@@ -9,6 +9,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import lombok.RequiredArgsConstructor;
+import org.keycloak.representations.idm.RoleRepresentation;
+import org.keycloak.representations.idm.RolesRepresentation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +28,7 @@ import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
 import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
 
 import java.util.UUID;
+import java.util.List;
 
 @CrossOrigin
 @RequiredArgsConstructor
@@ -65,12 +68,25 @@ public class UserController {
         }
     }
 
+    @GetMapping(AppStorePaths.USERS_ROLES_PATH)
+    public ResponseEntity<?> roles(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal) {
+        String email = this.idp.getUserEmailByAuthenticationPrincipal(principal);
+        try {
+            List<String> result = this.idp.getUserRoles(email);
+            return new ResponseEntity<>(result, HttpStatus.CREATED);
+        } catch (AuthException e) {
+            return new ResponseEntity<>(ResponseMessage.forbidden(), HttpStatus.FORBIDDEN);
+        } catch (Exception e) {
+            return new ResponseEntity<>(ResponseMessage.internalServerError(), HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
     @Operation(
             summary = "User account login",
             description = "User account login.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Created",
-                content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserAccountDTO.class))),
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserAccountDTO.class))),
             @ApiResponse(responseCode = "403", description = "Forbidden",
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = ResponseMessage.class))),
             @ApiResponse(responseCode = "500", description = "Internal Server Error",

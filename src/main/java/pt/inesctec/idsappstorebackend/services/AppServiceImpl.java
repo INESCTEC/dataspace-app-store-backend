@@ -67,8 +67,8 @@ public class AppServiceImpl implements AppService{
             }
 
             App app = new App();
-            app.setActive(false);
-            app.setVisible(true);
+            app.setActive(true);
+            app.setVisible(false);
             app.setDescription(appDTO.getDescription());
             app.setRegistrationDate(Timestamp.from(Instant.now()));
             app.setName(appDTO.getName());
@@ -77,9 +77,10 @@ public class AppServiceImpl implements AppService{
             app.setConnectorVersion(appDTO.getConnectorVersion());
             app.setOpenAPIURL(appDTO.getOpenAPIURL());
             app.setDeployURL(appDTO.getDeployURL());
+            app.setDockerRunCmd(appDTO.getDockerRunCmd());
             app.setFkOwnerUserAccount(userAccount);
             app.setFkAppStoreId(appStoreId);
-            app.setCertificationStatus(CertificationLevels.NOT_CERTIFIED);
+            app.setCertificationStatus(CertificationLevels.CERTIFIED);
             app.setType(appDTO.getType());
             app.setRegistryBaseURL(harborService.getRegistryServerNoProtocol() + "/" + registryAppName+"/"+registryAppName+"-core");
             this.appRepository.save(app);
@@ -106,6 +107,8 @@ public class AppServiceImpl implements AppService{
             appInRepo.setOpenAPIURL(appDTO.getOpenAPIURL());
         if(!appDTO.getDeployURL().isEmpty())
             appInRepo.setDeployURL(appDTO.getDeployURL());
+        if(!appInRepo.getDeployURL().isEmpty())
+            appInRepo.setDockerRunCmd(appDTO.getDockerRunCmd());
         if(!appDTO.getType().isEmpty())
             appInRepo.setType(appDTO.getType());
         if(!appDTO.getProvider().isEmpty())
