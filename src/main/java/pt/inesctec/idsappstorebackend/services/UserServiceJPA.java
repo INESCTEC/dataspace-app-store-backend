@@ -166,12 +166,13 @@ UserServiceJPA implements UserService {
         IDPService.resetPassword(resetPasswordDTO.getToken(), resetPasswordDTO.getEmail(), resetPasswordDTO.getPassword());
     }
 
-    public void changePassword(AuthDTO auth) throws Exception {
+    public void changePassword(Jwt principal, AuthDTO auth) throws Exception {
+        String accountEmail = this.idp.getUserEmailByAuthenticationPrincipal(principal);
         if (!validatePassword(auth.getPassword())) {
             throw new WeakPasswordException("Password is too weak");
         }
 
-        IDPService.changePassword(auth.getEmail(), auth.getPassword());
+        IDPService.changePassword(accountEmail, auth.getPassword());
     }
 
     private boolean validateEmail(String email) {
@@ -194,6 +195,16 @@ UserServiceJPA implements UserService {
         namedUserAccountDTO.setUpdateDate(userAccount.getUpdateDate());
 
         return namedUserAccountDTO;
+    }
+
+    public void patchUserInfo(Jwt principal, String givenName, String familyName, String provider){
+        String accountEmail = this.idp.getUserEmailByAuthenticationPrincipal(principal);
+        if(provider!=null && !provider.isEmpty()){
+            UserAccount userAccount = this.userRepository.findByEmail(accountEmail);
+            userAccount.setProvider(provider);
+            this.userRepository.save(userAccount);
+        }
+        this.idp.patchUserInfo(principal,givenName,familyName);
     }
 
     public void patchUserIDSInfo(Jwt principal, String idsid, String curator, String maintainer){

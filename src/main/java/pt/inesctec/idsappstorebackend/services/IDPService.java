@@ -31,4 +31,6 @@ public interface IDPService {
 
     public List<String> getUserRoles(String email) throws Exception;
 
+    public void patchUserInfo(Jwt principal,String firstName,String lastName);
+
 }
