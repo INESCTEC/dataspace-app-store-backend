@@ -107,10 +107,10 @@ public class AppController {
     }
 
 
-    @PatchMapping(AppStorePaths.APP_PATH)
-    public ResponseEntity<?> toggleAppVisibility(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId, @RequestParam("AppVisible") Boolean visible) throws AuthException{
+    @PatchMapping(AppStorePaths.APP_PATH_ID_VISIBILITY)
+    public ResponseEntity<?> toggleAppVisibility(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId, @RequestParam("visible") String visible) throws AuthException{
         String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
-        int reply = this.appService.toggleAppVisibility(appId,visible,userAccount);
+        int reply = this.appService.toggleAppVisibility(appId,Boolean.parseBoolean(visible),userAccount);
 
         ResponseEntity<?> ret = null;
         if(reply==202){

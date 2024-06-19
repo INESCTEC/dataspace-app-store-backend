@@ -29,6 +29,8 @@ public class AppCreateOrEditDTO {
 
     private String deployURL;
 
+    private String dockerRunCmd;
+
     //App type
     private String type;
 

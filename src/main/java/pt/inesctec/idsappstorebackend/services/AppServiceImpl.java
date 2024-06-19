@@ -67,8 +67,8 @@ public class AppServiceImpl implements AppService{
             }
 
             App app = new App();
-            app.setActive(false);
-            app.setVisible(true);
+            app.setActive(true);
+            app.setVisible(false);
             app.setDescription(appDTO.getDescription());
             app.setRegistrationDate(Timestamp.from(Instant.now()));
             app.setName(appDTO.getName());
@@ -77,9 +77,10 @@ public class AppServiceImpl implements AppService{
             app.setConnectorVersion(appDTO.getConnectorVersion());
             app.setOpenAPIURL(appDTO.getOpenAPIURL());
             app.setDeployURL(appDTO.getDeployURL());
+            app.setDockerRunCmd(appDTO.getDockerRunCmd());
             app.setFkOwnerUserAccount(userAccount);
             app.setFkAppStoreId(appStoreId);
-            app.setCertificationStatus(CertificationLevels.NOT_CERTIFIED);
+            app.setCertificationStatus(CertificationLevels.CERTIFIED);
             app.setType(appDTO.getType());
             app.setRegistryBaseURL(harborService.getRegistryServerNoProtocol() + "/" + registryAppName+"/"+registryAppName+"-core");
             this.appRepository.save(app);
@@ -106,6 +107,8 @@ public class AppServiceImpl implements AppService{
             appInRepo.setOpenAPIURL(appDTO.getOpenAPIURL());
         if(!appDTO.getDeployURL().isEmpty())
             appInRepo.setDeployURL(appDTO.getDeployURL());
+        if(!appDTO.getDockerRunCmd().isEmpty())
+            appInRepo.setDockerRunCmd(appDTO.getDockerRunCmd());
         if(!appDTO.getType().isEmpty())
             appInRepo.setType(appDTO.getType());
         if(!appDTO.getProvider().isEmpty())
@@ -192,11 +195,13 @@ public class AppServiceImpl implements AppService{
         String registryAppName = generateRegistryName(app.getName().toLowerCase());
         try {
             List<RepositoryReplyDTO> repositories = harborService.getRepositories(registryAppName);
-            if(!repositories.isEmpty()) {
+
+            if(repositories!=null && !repositories.isEmpty()) {
                 for (RepositoryReplyDTO repo : repositories) {
                     repositoryRemovalReplyList.add(harborService.removeRepository(registryAppName, repo.getName().split("/")[1]));
                 }
             }
+
 
             //if all repos were removed, the project can be removed.
             if(repositories.isEmpty() || repositoryRemovalReplyList.stream().allMatch(harborResponse -> harborResponse.getCode().equals("200"))){
@@ -208,15 +213,15 @@ public class AppServiceImpl implements AppService{
         } catch (InterruptedException e) {
             throw new RuntimeException(e);
         } catch (HarborClientException e) {
-            throw new RuntimeException(e);
+
         }
 
-        if(projectRemovalReply.getCode().equals("200")){
+        if(projectRemovalReply==null || projectRemovalReply.getCode().equals("200")){
             this.appRepository.deleteById(appID);
             return 200;
         }
         else{
-            return Integer.parseInt(projectRemovalReply.getCode());
+            return 400;
         }
     }
 
@@ -267,15 +272,6 @@ public class AppServiceImpl implements AppService{
         String validatedName = appName.replaceAll("\\s+","-");
         if(validatedName.length()>15)
             validatedName=validatedName.substring(0,15);
-        App app = this.appRepository.findByName(appName);
-        //if the list is not empty, then the app must get a random name for the registry.
-        if(app==null) {
-            try {
-                validatedName= Hash.sha512(appName).substring(0,15);
-            } catch (NoSuchAlgorithmException e) {
-                throw new RuntimeException(e);
-            }
-        }
         return validatedName;
     }
 

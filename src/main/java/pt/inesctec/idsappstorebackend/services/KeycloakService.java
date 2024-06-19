@@ -24,10 +24,7 @@ import pt.inesctec.idsappstorebackend.exceptions.AuthException;
 import pt.inesctec.idsappstorebackend.models.NamedUserAccountDTO;
 import pt.inesctec.idsappstorebackend.utils.Hash;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -108,6 +105,23 @@ public class KeycloakService implements IDPService {
         }
     }
 
+    public List<String> getUserRoles(String email) throws Exception {
+        List<String> roles = new ArrayList<>();
+        try {
+            RealmResource realmResource = keycloak.realm(energyRealm);
+            UsersResource usersResource = realmResource.users();
+            UserRepresentation userRepresentation = usersResource.search(email).get(0);
+            UserResource userResource = usersResource.get(userRepresentation.getId());
+            List<RoleRepresentation> idpRoles = userResource.roles().realmLevel().listAll();
+            for(RoleRepresentation rol: idpRoles){
+                roles.add(rol.getName());
+            }
+        } catch (Exception e) {
+            throw new AuthException();
+        }
+        return roles;
+    }
+
     @Override
     public void resetPassword(String token, String email, String password) throws Exception {
         if (!Hash.sha512(email).equals(token)) {
@@ -145,6 +159,7 @@ public class KeycloakService implements IDPService {
             Configuration configuration = new Configuration(authServerUrl, energyRealm, backendClient, clientCredentials, null);
             AuthzClient authzClient = AuthzClient.create(configuration);
             AccessTokenResponse response = authzClient.obtainAccessToken(email, password);
+
 
             return response.getToken();
         } catch (Exception e) {
@@ -241,6 +256,25 @@ public class KeycloakService implements IDPService {
         namedUserAccountDTO.setEmail(userRepresentation.getEmail());
 
         return namedUserAccountDTO;
+    }
+
+    public void patchUserInfo(Jwt principal,String firstName,String lastName){
+        RealmResource realmResource = keycloak.realm(energyRealm);
+        UsersResource usersResource = realmResource.users();
+
+        UserRepresentation userRepresentation = null;
+        for(UserRepresentation user : usersResource.list().toArray(new UserRepresentation[0])){
+            if(user.getId().equals(principal.getSubject()))
+                userRepresentation = user;
+        }
+        if(firstName!=null && !firstName.isEmpty()){
+            userRepresentation.setFirstName(firstName);
+        }
+        if(lastName!=null && !lastName.isEmpty()){
+            userRepresentation.setLastName(lastName);
+        }
+        UserResource userResource = usersResource.get(userRepresentation.getId());
+        userResource.update(userRepresentation);
     }
 
 }

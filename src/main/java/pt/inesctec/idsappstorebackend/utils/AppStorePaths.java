@@ -15,6 +15,7 @@ public final class AppStorePaths {
     public static final String USERS_PATH_ID = USERS_PATH + "/{userId}";
     public static final String USERS_SIGNUP_PATH = USERS_PATH + "/signup";
     public static final String USERS_LOGIN_PATH = USERS_PATH + "/login";
+    public static final String USERS_ROLES_PATH = USERS_PATH + "/user/roles";
 
     //Store
     public static final String STORE_PATH = "${base-path}/store";
@@ -23,6 +24,7 @@ public final class AppStorePaths {
     public static final String APP_PATH = STORE_PATH + "/{appStoreId}/app";
     public static final String MY_APP_PATH = STORE_PATH + "/{appStoreId}/app/my-apps";
     public static final String APP_PATH_ID = APP_PATH + "/{appId}";
+    public static final String APP_PATH_ID_VISIBILITY = APP_PATH + "/{appId}/toggleVisibility";
     public static final String APP_VERSION_PATH_ID = APP_PATH_ID + "/version/{appVersion}";
     public static final String APP_YAML_UPLOAD_PATH_URL = APP_VERSION_PATH_ID + "/openapi";
     public static final String APP_VALUES_YAML_UPLOAD_PATH_URL = APP_VERSION_PATH_ID + "/values";

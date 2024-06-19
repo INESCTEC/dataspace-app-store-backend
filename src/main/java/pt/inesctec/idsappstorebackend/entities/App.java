@@ -66,6 +66,9 @@ public class App {
     @Column
     private String deployURL;
 
+    @Column
+    private String dockerRunCmd;
+
     //the base URL that will be provided for an APP to be pushed to the registry
     @Column
     private String registryBaseURL;
