@@ -272,16 +272,6 @@ public class AppServiceImpl implements AppService{
         String validatedName = appName.replaceAll("\\s+","-");
         if(validatedName.length()>15)
             validatedName=validatedName.substring(0,15);
-        /*
-        App app = this.appRepository.findByName(appName);
-        //if the list is not empty, then the app must get a random name for the registry.
-        if(app!=null) {
-            try {
-                validatedName= Hash.sha512(appName).substring(0,4);
-            } catch (NoSuchAlgorithmException e) {
-                throw new RuntimeException(e);
-            }
-        }*/
         return validatedName;
     }
 
