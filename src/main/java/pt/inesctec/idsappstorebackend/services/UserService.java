@@ -17,7 +17,7 @@ public interface UserService {
 
     void resetPassword(ResetPasswordDTO resetPasswordDTO) throws Exception;
 
-    void changePassword(AuthDTO auth) throws Exception;
+    public void changePassword(Jwt principal, AuthDTO auth) throws Exception;
 
     void deleteUnusedAccounts();
 
@@ -30,5 +30,7 @@ public interface UserService {
     public void patchUserIDSInfo(Jwt principal, String idsid, String curator, String maintainer);
 
     public UserAccountIDSInfoDTO getUserIDSInfo(Jwt principal);
+
+    public void patchUserInfo(Jwt principal, String givenName, String familyName, String provider);
 
 }

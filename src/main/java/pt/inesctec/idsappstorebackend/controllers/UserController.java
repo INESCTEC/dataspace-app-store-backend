@@ -163,10 +163,10 @@ public class UserController {
     })
     @PostMapping(AppStorePaths.USERS_CHANGE_PASSWORD_PATH)
     public ResponseEntity<?> changePassword(@Parameter(in = ParameterIn.HEADER, name = "Authorization",
-            description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String ignored,
+            description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,
                                             @RequestBody AuthDTO auth) {
         try {
-            userService.changePassword(auth);
+            userService.changePassword(principal, auth);
             return new ResponseEntity<>(HttpStatus.CREATED);
         } catch (WeakPasswordException e) {
                 return new ResponseEntity<>(new ResponseMessage(e.getMessage()), HttpStatus.BAD_REQUEST);
@@ -250,7 +250,7 @@ public class UserController {
         }
     }
 
-    /*
+
     @Operation(
             summary = "User account update",
             description = "Partially update user account info.")
@@ -265,27 +265,13 @@ public class UserController {
             @ApiResponse(responseCode = "500", description = "Internal Server Error",
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = ResponseMessage.class)))
     })
-    @PatchMapping(USERS_PATH_ID)
-    public ResponseEntity<?> update(@PathVariable("userId") UUID userId,
-                                    @Parameter(in = ParameterIn.HEADER, name = "Authorization",
-                                            description = "JWT token for authentication", required = true)
-                                    @RequestHeader("Authorization") String ignored,
-                                    @RequestBody UserAccountUpdateDTO userUpdate) {
-        try {
-            Optional<UserAccountDTO> result = userService.updateUser(userId, userUpdate);
+    @PatchMapping(AppStorePaths.USERS_INFO)
+    public ResponseEntity<?> update(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,
+                                    @RequestBody UpdateUserAccountDTO u) {
 
-            if (result.isEmpty()) {
-                return new ResponseEntity<>(ResponseMessage.notFound(), HttpStatus.NOT_FOUND);
-            }
-
-            return new ResponseEntity<>(new ResponseMessage("User updated successfully"), HttpStatus.NO_CONTENT);
-        } catch (InvalidZipCodeException e) {
-            return new ResponseEntity<>(new ResponseMessage(e.getMessage()), HttpStatus.BAD_REQUEST);
-        } catch (Exception e) {
-            return new ResponseEntity<>(ResponseMessage.internalServerError(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+        this.userService.patchUserInfo(principal,u.getName(),u.getSurname(),u.getProvider());
+        return new ResponseEntity<>(ResponseMessage.created(), HttpStatus.CREATED);
     }
-    */
 
 
     @Operation(

@@ -42,6 +42,8 @@ public class UserAccount {
 
     private String maintainer;
 
+    private String provider;
+
     @CreationTimestamp
     private LocalDateTime createdDate;
 

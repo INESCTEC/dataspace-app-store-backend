@@ -258,4 +258,23 @@ public class KeycloakService implements IDPService {
         return namedUserAccountDTO;
     }
 
+    public void patchUserInfo(Jwt principal,String firstName,String lastName){
+        RealmResource realmResource = keycloak.realm(energyRealm);
+        UsersResource usersResource = realmResource.users();
+
+        UserRepresentation userRepresentation = null;
+        for(UserRepresentation user : usersResource.list().toArray(new UserRepresentation[0])){
+            if(user.getId().equals(principal.getSubject()))
+                userRepresentation = user;
+        }
+        if(firstName!=null && !firstName.isEmpty()){
+            userRepresentation.setFirstName(firstName);
+        }
+        if(lastName!=null && !lastName.isEmpty()){
+            userRepresentation.setLastName(lastName);
+        }
+        UserResource userResource = usersResource.get(userRepresentation.getId());
+        userResource.update(userRepresentation);
+    }
+
 }
