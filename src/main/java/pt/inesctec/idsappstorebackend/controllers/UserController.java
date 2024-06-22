@@ -268,8 +268,7 @@ public class UserController {
     @PatchMapping(AppStorePaths.USERS_INFO)
     public ResponseEntity<?> update(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,
                                     @RequestBody UpdateUserAccountDTO u) {
-
-        this.userService.patchUserInfo(principal,u.getName(),u.getSurname(),u.getProvider());
+        this.userService.patchUserInfo(principal,u.getName(),u.getSurname(),u.getProvider(),u.getSellerWallet());
         return new ResponseEntity<>(ResponseMessage.created(), HttpStatus.CREATED);
     }
 

@@ -43,6 +43,7 @@ UserServiceJPA implements UserService {
     private final IDPService IDPService;
     private final EmailService emailService;
     private final NotificationService notificationService;
+    private final AppService appService;
 
     @Autowired
     private final IDPService idp;
@@ -58,6 +59,7 @@ UserServiceJPA implements UserService {
         userRepository.save(userAccount);
         UserAccountDTO userAccountDTO = userAccountMapper.userAccountToUserAccountDto(userAccount);
         userAccountDTO.setAccessToken(accessToken);
+        userAccountDTO.setSellerWallet(userAccount.getSellerWallet());
         return userAccountDTO;
     }
 
@@ -197,12 +199,17 @@ UserServiceJPA implements UserService {
         return namedUserAccountDTO;
     }
 
-    public void patchUserInfo(Jwt principal, String givenName, String familyName, String provider){
+    public void patchUserInfo(Jwt principal, String givenName, String familyName, String provider,String sellerWallet){
         String accountEmail = this.idp.getUserEmailByAuthenticationPrincipal(principal);
+        UserAccount userAccount = this.userRepository.findByEmail(accountEmail);
         if(provider!=null && !provider.isEmpty()){
-            UserAccount userAccount = this.userRepository.findByEmail(accountEmail);
             userAccount.setProvider(provider);
             this.userRepository.save(userAccount);
+        }
+        if(sellerWallet!=null || !sellerWallet.isEmpty()){
+            userAccount.setSellerWallet(sellerWallet);
+            this.userRepository.save(userAccount);
+            this.appService.updateSellerWalletAddress(accountEmail,sellerWallet);
         }
         this.idp.patchUserInfo(principal,givenName,familyName);
     }

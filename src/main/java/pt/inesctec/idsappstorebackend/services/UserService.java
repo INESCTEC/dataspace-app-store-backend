@@ -31,6 +31,6 @@ public interface UserService {
 
     public UserAccountIDSInfoDTO getUserIDSInfo(Jwt principal);
 
-    public void patchUserInfo(Jwt principal, String givenName, String familyName, String provider);
+    public void patchUserInfo(Jwt principal, String givenName, String familyName, String provider,String sellerWallet);
 
 }

@@ -39,4 +39,6 @@ public interface AppService {
     List<Tag> getappVersionTags(String appId);
 
     List<Artifact> getappVersions(String appId);
+
+    void updateSellerWalletAddress(String userAccountEmail, String sellerWalletAddress);
 }

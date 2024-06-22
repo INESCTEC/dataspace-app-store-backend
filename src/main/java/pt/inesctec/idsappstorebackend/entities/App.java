@@ -73,6 +73,9 @@ public class App {
     @Column
     private String registryBaseURL;
 
+    @Column
+    private String uiUrl;
+
     //user that owns this app
     @Column
     private String fkOwnerUserAccount;
@@ -81,9 +84,15 @@ public class App {
     @Column
     private String certificationStatus;
 
+    @Column
+    private double price;
+
     //App type
     @Column
     private String type;
+
+    @Column
+    private String sellerWallet;
 
     //If this app is to be bought or is for free. i.e., billable --> is to be bought.
     @Column
@@ -97,7 +106,6 @@ public class App {
 
     @OneToMany(mappedBy = "fkAppId", cascade = CascadeType.ALL)
     private List<AppPurchase> appDownloads;
-
 
     public void addAppVersion(AppVersion appVersion){
         this.appVersionList.add(appVersion);

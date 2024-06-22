@@ -12,5 +12,6 @@ public class UpdateUserAccountDTO {
         private String name;
         private String surname;
         private String provider;
+        private String sellerWallet;
 
 }

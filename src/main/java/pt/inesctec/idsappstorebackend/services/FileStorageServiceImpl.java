@@ -30,7 +30,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.PosixFilePermission;
+import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
 
 @Service
 public class FileStorageServiceImpl implements FileStorageService {
@@ -60,6 +63,14 @@ public class FileStorageServiceImpl implements FileStorageService {
             // Copy file to the target location (Replacing existing file with the same name)
             Path targetLocation = this.fileStorageLocation.resolve(fileName);
             Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
+            Set<PosixFilePermission> crunchifyPermissions = new HashSet<PosixFilePermission>();
+            //-rw-r--r--
+            crunchifyPermissions.add(PosixFilePermission.OWNER_READ);
+            crunchifyPermissions.add(PosixFilePermission.OWNER_WRITE);
+            crunchifyPermissions.add(PosixFilePermission.GROUP_READ);
+            crunchifyPermissions.add(PosixFilePermission.OTHERS_READ);
+
+            Files.setPosixFilePermissions(targetLocation,crunchifyPermissions);
 
         } catch (IOException ex) {
             throw new FileStorageException("Could not store file " + fileName + ". Please try again!", ex);
