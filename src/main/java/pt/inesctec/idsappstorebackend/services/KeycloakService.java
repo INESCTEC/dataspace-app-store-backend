@@ -187,6 +187,21 @@ public class KeycloakService implements IDPService {
         }
     }
 
+    public boolean clientExists(String email){
+        boolean exists = false;
+        RealmResource realmResource = keycloak.realm(energyRealm);
+        UsersResource usersResource = realmResource.users();
+        List<UserRepresentation> userRepresentation = usersResource.searchByEmail(email,true);
+
+        if(userRepresentation!=null){
+            exists = true;
+        }
+        else{
+            exists = false;
+        }
+        return exists;
+    }
+
     public boolean validateClient(String clientId, String token, boolean restricted) {
         try (Keycloak appStoreKeycloak = KeycloakBuilder.builder()
                 .serverUrl(authServerUrl)

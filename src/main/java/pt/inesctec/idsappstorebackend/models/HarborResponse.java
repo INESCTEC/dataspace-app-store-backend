@@ -3,7 +3,6 @@ package pt.inesctec.idsappstorebackend.models;
 import lombok.Data;
 import lombok.extern.jackson.Jacksonized;
 
-@Jacksonized
 @Data
 public class HarborResponse {
 

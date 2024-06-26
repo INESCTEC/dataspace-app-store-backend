@@ -1,5 +1,6 @@
 package pt.inesctec.idsappstorebackend.controllers;
 
+import com.squareup.okhttp.Response;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import lombok.RequiredArgsConstructor;
@@ -91,10 +92,10 @@ public class AppController {
 
 
     @GetMapping(AppStorePaths.APP_PATH_ID)
-    public ResponseEntity<?> getApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId) throws AuthException{
+    public ResponseEntity<App> getApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId) throws AuthException{
         String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
         App app = this.appService.getApp(appId);
-        ResponseEntity<?> ret = null;
+        ResponseEntity<App> ret = null;
 
         if(app!=null){
             ret = ResponseEntity.ok().body(app);
@@ -228,6 +229,7 @@ public class AppController {
         }
     }
 
+    /*
     @PostMapping(AppStorePaths.APP_PATH_ID+"/purchase")
     public ResponseEntity<List<App>> purchasedApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId){
         String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
@@ -238,6 +240,7 @@ public class AppController {
             return ResponseEntity.notFound().build();
         }
     }
+     */
 
     @GetMapping(AppStorePaths.MY_APP_PATH)
     public ResponseEntity<List<App>> getAllUserApps(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal){
@@ -330,6 +333,18 @@ public class AppController {
     @PostMapping(AppStorePaths.APP_STAGG_TESTS)
     public void staggGeature(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId,@PathVariable("appVersion") String appVersion) {
 
+    }
+
+
+    @PostMapping(AppStorePaths.APP_PATH_ID_BUY_APP)
+    public ResponseEntity buyApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId){
+        int response = this.appService.buyApp(appId);
+        if(response==HttpStatus.OK.value()){
+            return ResponseEntity.ok().build();
+        }
+        else{
+            return ResponseEntity.status(response).build();
+        }
     }
 
 }

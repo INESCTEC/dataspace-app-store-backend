@@ -1,5 +1,6 @@
 package pt.inesctec.idsappstorebackend.services;
 
+import com.squareup.okhttp.Response;
 import pt.inesctec.idsappstorebackend.entities.App;
 import pt.inesctec.idsappstorebackend.models.AppCreateOrEditDTO;
 import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
@@ -41,4 +42,6 @@ public interface AppService {
     List<Artifact> getappVersions(String appId);
 
     void updateSellerWalletAddress(String userAccountEmail, String sellerWalletAddress);
+
+    int buyApp(String appId);
 }

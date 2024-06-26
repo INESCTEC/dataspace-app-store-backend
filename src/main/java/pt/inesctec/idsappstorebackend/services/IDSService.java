@@ -11,7 +11,7 @@ public interface IDSService {
 
     List<MetaDataBrokerFullDTO> getMetadataBrokerFullContext();
 
-    SelfDescriptionDTO getConnectorSelfDescription();
+    SelfDescriptionDTO getConnectorSelfDescription(String idsConnectorAccessUrl);
 
     List<ConnectorResourcesDTO> testConnectorConnection();
 }

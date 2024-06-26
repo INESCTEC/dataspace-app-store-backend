@@ -8,15 +8,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import pt.inesctec.idsappstorebackend.mappers.ConnectorCardMapper;
-import pt.inesctec.idsappstorebackend.models.ids.ConnectorResourcesDTO;
-import pt.inesctec.idsappstorebackend.models.ids.MetaDataBrokerFullDTO;
-import pt.inesctec.idsappstorebackend.models.ids.MetaDataBrokerListConnectorCardDTO;
-import pt.inesctec.idsappstorebackend.models.ids.SelfDescriptionDTO;
+import pt.inesctec.idsappstorebackend.models.ConnectorSelfDescriptionResources;
+import pt.inesctec.idsappstorebackend.models.IdsOfferedResourceDTO;
+import pt.inesctec.idsappstorebackend.models.ids.*;
 import pt.inesctec.idsappstorebackend.services.TSGConnectorService;
 import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
 
@@ -34,10 +30,28 @@ public class IDSController {
     private static final Logger LOG = LoggerFactory.getLogger(IDSController.class);
 
     @GetMapping(AppStorePaths.IDS_CONNECTOR_SELF_DESCRIPTION)
-    public ResponseEntity<SelfDescriptionDTO> getConnectorSelfDescription(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal){
-        SelfDescriptionDTO selfDescriptionDTO = tsgConnectorService.getConnectorSelfDescription();
-        if(selfDescriptionDTO!=null)
-            return ResponseEntity.ok(selfDescriptionDTO);
+    public ResponseEntity<ConnectorSelfDescriptionResources> getConnectorSelfDescription(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @RequestHeader("connectorURL") String connectorURL){
+        SelfDescriptionDTO selfDescriptionDTO = tsgConnectorService.getConnectorSelfDescription(connectorURL);
+
+        ConnectorSelfDescriptionResources connectorSelfDescriptionResources = new ConnectorSelfDescriptionResources();
+        connectorSelfDescriptionResources.setId(selfDescriptionDTO.getid());
+        connectorSelfDescriptionResources.setDescription(selfDescriptionDTO.getIds_description().get(0).getvalue());
+        connectorSelfDescriptionResources.setName(selfDescriptionDTO.getIds_title().get(0).getvalue());
+
+        List<IdsOfferedResourceDTO> idsOfferedResourceDTO = new ArrayList();
+        for(IdsResourceCatalog item : selfDescriptionDTO.getIds_resourceCatalog()){
+            for( IdsOfferedResource resource : item.getIds_offeredResource()){
+                IdsOfferedResourceDTO aux = new IdsOfferedResourceDTO();
+                aux.setTitle(resource.getIds_title().get(0).getvalue());
+                aux.setId(item.getid());
+                aux.setType(item.gettype());
+                idsOfferedResourceDTO.add(aux);
+            }
+        }
+        connectorSelfDescriptionResources.setResourceCatalog(idsOfferedResourceDTO.stream().toList());
+
+        if(connectorSelfDescriptionResources!=null)
+            return ResponseEntity.ok(connectorSelfDescriptionResources);
         else{
             return ResponseEntity.notFound().build();
         }

@@ -6,6 +6,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
+import org.hibernate.validator.constraints.Length;
 
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
@@ -110,5 +111,8 @@ public class App {
     public void addAppVersion(AppVersion appVersion){
         this.appVersionList.add(appVersion);
     }
+
+    @Column(length = 65000)
+    public String readme;
 
 }
