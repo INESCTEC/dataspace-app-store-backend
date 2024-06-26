@@ -86,7 +86,7 @@ public class TSGConnectorService implements IDSService{
         return entities;
     }
 
-    public SelfDescriptionDTO getConnectorSelfDescription(){
+    public SelfDescriptionDTO getConnectorSelfDescription(String idsConnectorAccessUrl){
         WebClient webClient = WebClient.builder()
                 .baseUrl(idsConnectorAccessUrl)
                 .build();

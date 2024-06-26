@@ -33,4 +33,6 @@ public interface IDPService {
 
     public void patchUserInfo(Jwt principal,String firstName,String lastName);
 
+    public boolean clientExists(String email);
+
 }

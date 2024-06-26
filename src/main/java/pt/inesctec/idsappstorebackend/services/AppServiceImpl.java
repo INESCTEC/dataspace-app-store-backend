@@ -1,6 +1,10 @@
 package pt.inesctec.idsappstorebackend.services;
 
+import com.squareup.okhttp.OkHttpClient;
+import com.squareup.okhttp.Request;
+import com.squareup.okhttp.Response;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,7 +33,10 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
 
 
 @Service
@@ -42,14 +49,20 @@ public class AppServiceImpl implements AppService{
     private final UserRepository userRepository;
 
     private final NotificationService notificationService;
-
     private final HarborServiceImpl harborService;
+
+
+    @Autowired
+    private final OkHttpClient okhttpClient;
 
     @Value("${app.deployURL}")
     private String appDeployUrl;
 
     @Value("${app.deployURLFilesFolder}")
     private String appDeployFilesConfigFolder;
+
+    @Value("${marketplace.buy_asset_url}")
+    private String engMarketPlaceBaseUrl;
 
     @Override
     public int createApp(AppCreateOrEditDTO appDTO, String userAccountEmail, String appStoreId) {
@@ -383,5 +396,19 @@ public class AppServiceImpl implements AppService{
             app.setSellerWallet(sellerWalletAddress);
         }
         this.appRepository.saveAll(userApps);
+    }
+
+    public int buyApp(String appId){
+        Response response = null;
+        String url = engMarketPlaceBaseUrl+"/payment?appId="+appId;
+        Request request = new Request.Builder().url(url)
+                .header("Authorization","Bearer "+ "")
+                .build();
+        try {
+            response = okhttpClient.newCall(request).execute();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        return response.code();
     }
 }

@@ -24,6 +24,7 @@ public final class AppStorePaths {
     public static final String APP_PATH = STORE_PATH + "/{appStoreId}/app";
     public static final String MY_APP_PATH = STORE_PATH + "/{appStoreId}/app/my-apps";
     public static final String APP_PATH_ID = APP_PATH + "/{appId}";
+    public static final String APP_PATH_ID_BUY_APP = APP_PATH + "/{appId}/buy";
     public static final String APP_PATH_ID_VISIBILITY = APP_PATH + "/{appId}/toggleVisibility";
     public static final String APP_VERSION_PATH_ID = APP_PATH_ID + "/version/{appVersion}";
     public static final String APP_YAML_UPLOAD_PATH_URL = APP_VERSION_PATH_ID + "/openapi";

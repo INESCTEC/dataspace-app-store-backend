@@ -4,9 +4,13 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 
+import java.util.ArrayList;
+
 @Builder
 @AllArgsConstructor
 public class MetaDataBrokerListConnectorCardDTO {
+    private String ids_hasEndpoint;
+
     @JsonProperty("ids_maintainer")
     public IdsMaintainer getIds_maintainer() { 
 		 return this.ids_maintainer; } 
@@ -26,6 +30,10 @@ public class MetaDataBrokerListConnectorCardDTO {
     public void settype(String type) { 
 		 this.type = type; } 
     String type;
+
+    @JsonProperty("ids_hasEndpoint")
+    public String getIds_hasEndpoint() {
+        return this.ids_hasEndpoint; }
 
     @JsonProperty("ids_curator")
     public IdsCurator getIds_curator() { 
