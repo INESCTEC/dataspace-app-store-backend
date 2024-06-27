@@ -469,13 +469,11 @@ public class AppServiceImpl implements AppService{
                         appPurchase.setFkAppId(appId);
                         appPurchase.setFkUser(receipt.getBuyerId());
                         appPurchaseRepository.save(appPurchase);
+                        notificationService.createUserNotification(receipt.getSellerId(),new NotificationInputDTO("User "+receipt.getBuyerId()+" purchased your app and is now using it.",appId,"Info"));
                     }
                 }
             }
         }
-
-
-
         return reply;
     }
 }
