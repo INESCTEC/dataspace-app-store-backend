@@ -1,5 +1,9 @@
 package pt.inesctec.idsappstorebackend.services;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.squareup.okhttp.ConnectionSpec;
 import com.squareup.okhttp.OkHttpClient;
 import com.squareup.okhttp.Request;
 import com.squareup.okhttp.Response;
@@ -7,8 +11,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import pt.inesctec.idsappstorebackend.entities.App;
 import pt.inesctec.idsappstorebackend.entities.AppPurchase;
 import pt.inesctec.idsappstorebackend.entities.AppVersion;
@@ -19,6 +27,9 @@ import pt.inesctec.idsappstorebackend.models.*;
 import pt.inesctec.idsappstorebackend.models.harbor.Artifact;
 import pt.inesctec.idsappstorebackend.models.harbor.RepositoryReplyDTO;
 import pt.inesctec.idsappstorebackend.models.harbor.Tag;
+import pt.inesctec.idsappstorebackend.models.ids.SelfDescriptionDTO;
+import pt.inesctec.idsappstorebackend.models.marketplace.MarketPlaceTxnReceiptDTO;
+import pt.inesctec.idsappstorebackend.models.marketplace.Receipt;
 import pt.inesctec.idsappstorebackend.repositories.AppPurchaseRepository;
 import pt.inesctec.idsappstorebackend.repositories.AppRepository;
 import pt.inesctec.idsappstorebackend.repositories.AppVersionRepository;
@@ -26,12 +37,15 @@ import pt.inesctec.idsappstorebackend.repositories.UserRepository;
 import pt.inesctec.idsappstorebackend.utils.CertificationLevels;
 import pt.inesctec.idsappstorebackend.utils.Hash;
 import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
+import reactor.core.publisher.Mono;
 
 import java.io.IOException;
 import java.security.NoSuchAlgorithmException;
+import java.security.Principal;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -50,6 +64,7 @@ public class AppServiceImpl implements AppService{
 
     private final NotificationService notificationService;
     private final HarborServiceImpl harborService;
+    private final IDPService idp;
 
 
     @Autowired
@@ -288,6 +303,19 @@ public class AppServiceImpl implements AppService{
         return this.appRepository.findMyApps(userID);
     }
 
+    @Override
+    public List<App> getUserAppPurchases(String userID) {
+        List<AppPurchase> appPurchases = this.appPurchaseRepository.findByFkUser(userID);
+        List<App> myAppPurchases = new ArrayList<>();
+
+        if(appPurchases!=null && !appPurchases.isEmpty()){
+            for(AppPurchase purchase : appPurchases){
+                myAppPurchases.add(appRepository.findByAppId(purchase.getFkAppId()));
+            }
+        }
+        return myAppPurchases;
+    }
+
     private String extractRepositoryName(String registryBaseUrl){
         return registryBaseUrl.split("/")[1];
     }
@@ -400,17 +428,54 @@ public class AppServiceImpl implements AppService{
         this.appRepository.saveAll(userApps);
     }
 
-    public int buyApp(String appId){
-        Response response = null;
-        String url = engMarketPlaceBaseUrl+"/payment?appId="+appId;
-        Request request = new Request.Builder().url(url)
-                .header("Authorization","Bearer "+ "")
+    public int validateMarketPlaceAppTxn(Jwt principal, String appId, String hash){
+        int reply = 404;
+        String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
+        WebClient webClient = WebClient.builder()
+                .baseUrl(engMarketPlaceBaseUrl)
                 .build();
+
+        String json= webClient.get()
+                .uri("/receipts/search/findFiltered?appId="+appId+"&hash="+hash)
+                .accept(MediaType.APPLICATION_JSON)
+                .header("Authorization", "Bearer "+principal.getTokenValue())
+                .retrieve()
+                .bodyToMono(String.class)
+                .onErrorResume(WebClientResponseException.class,
+                        ex -> ex.getStatusCode() == HttpStatus.NOT_FOUND ? Mono.error(new NotFoundException()) : Mono.error(ex))
+                .block();
+
+        ObjectMapper mapper = new ObjectMapper();
+        mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,false);
+        MarketPlaceTxnReceiptDTO marketPlaceTxnReceiptDTO;
         try {
-            response = okhttpClient.newCall(request).execute();
-        } catch (IOException e) {
+            marketPlaceTxnReceiptDTO = mapper.readerFor(MarketPlaceTxnReceiptDTO.class).readValue(json);
+        } catch (JsonProcessingException e) {
             throw new RuntimeException(e);
         }
-        return response.code();
+
+        //validate
+        if(marketPlaceTxnReceiptDTO!=null) {
+            for (Receipt receipt : marketPlaceTxnReceiptDTO.get_embedded().getReceipts()) {
+                if (receipt.getHash().equals(hash) && receipt.getAppId().equals(appId) && receipt.getBuyerId().equals(userAccount)){
+                    reply = 200;
+
+                    AppPurchase exists = appPurchaseRepository.findByFkAppIdAndFkUser(appId,receipt.getBuyerId());
+                    if(exists==null){
+                        AppPurchase appPurchase = new AppPurchase();
+                        appPurchase.setPurchasedDate(receipt.getPurchaseDate().toInstant()
+                                .atZone(ZoneId.systemDefault())
+                                .toLocalDateTime());
+                        appPurchase.setFkAppId(appId);
+                        appPurchase.setFkUser(receipt.getBuyerId());
+                        appPurchaseRepository.save(appPurchase);
+                    }
+                }
+            }
+        }
+
+
+
+        return reply;
     }
 }

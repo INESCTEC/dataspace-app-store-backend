@@ -1,6 +1,5 @@
 package pt.inesctec.idsappstorebackend.controllers;
 
-import com.squareup.okhttp.Response;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import lombok.RequiredArgsConstructor;
@@ -22,9 +21,7 @@ import pt.inesctec.idsappstorebackend.exceptions.AuthException;
 import pt.inesctec.idsappstorebackend.models.AppCreateOrEditDTO;
 import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
 import pt.inesctec.idsappstorebackend.models.UploadFileResponseDTO;
-import pt.inesctec.idsappstorebackend.models.harbor.Artifact;
 import pt.inesctec.idsappstorebackend.models.harbor.Tag;
-import pt.inesctec.idsappstorebackend.models.tsgConnector.Container;
 import pt.inesctec.idsappstorebackend.models.tsgConnector.TSGCoreContainerYAMLFilePOJO;
 import pt.inesctec.idsappstorebackend.services.*;
 import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
@@ -33,7 +30,6 @@ import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
 import java.net.MalformedURLException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.Arrays;
 import java.util.List;
 
 @CrossOrigin
@@ -253,6 +249,17 @@ public class AppController {
         }
     }
 
+    @GetMapping(AppStorePaths.MY_APP_PURCHASES_PATH)
+    public ResponseEntity<List<App>> getAllUserAppPurchases(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal){
+        String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
+        List<App> appList = this.appService.getUserAppPurchases(userAccount);
+        if(appList.isEmpty())
+            return ResponseEntity.notFound().build();
+        else{
+            return ResponseEntity.ok(appList);
+        }
+    }
+
     @GetMapping(AppStorePaths.APP_VERSIONS)
     public ResponseEntity<List<Tag>> getAAppVersions(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId){
         List<Tag> tags = this.appService.getappVersionTags(appId);
@@ -336,10 +343,12 @@ public class AppController {
     }
 
 
-    @PostMapping(AppStorePaths.APP_PATH_ID_BUY_APP)
-    public ResponseEntity buyApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId){
-        int response = this.appService.buyApp(appId);
+    @GetMapping(AppStorePaths.APP_PATH_ID_VALIDATE_MARKETPLACE_TXN_APP)
+    public ResponseEntity validateMarketPlaceAppTxn(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId, @PathVariable("hash") String hash){
+        int response = this.appService.validateMarketPlaceAppTxn(principal,appId,hash);
         if(response==HttpStatus.OK.value()){
+
+
             return ResponseEntity.ok().build();
         }
         else{
