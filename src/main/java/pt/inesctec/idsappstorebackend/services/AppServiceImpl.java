@@ -1,33 +1,56 @@
 package pt.inesctec.idsappstorebackend.services;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.squareup.okhttp.ConnectionSpec;
+import com.squareup.okhttp.OkHttpClient;
+import com.squareup.okhttp.Request;
+import com.squareup.okhttp.Response;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import pt.inesctec.idsappstorebackend.entities.App;
 import pt.inesctec.idsappstorebackend.entities.AppPurchase;
 import pt.inesctec.idsappstorebackend.entities.AppVersion;
+import pt.inesctec.idsappstorebackend.entities.UserAccount;
 import pt.inesctec.idsappstorebackend.exceptions.HarborClientException;
 import pt.inesctec.idsappstorebackend.exceptions.NotFoundException;
 import pt.inesctec.idsappstorebackend.models.*;
 import pt.inesctec.idsappstorebackend.models.harbor.Artifact;
 import pt.inesctec.idsappstorebackend.models.harbor.RepositoryReplyDTO;
 import pt.inesctec.idsappstorebackend.models.harbor.Tag;
+import pt.inesctec.idsappstorebackend.models.ids.SelfDescriptionDTO;
+import pt.inesctec.idsappstorebackend.models.marketplace.MarketPlaceTxnReceiptDTO;
+import pt.inesctec.idsappstorebackend.models.marketplace.Receipt;
 import pt.inesctec.idsappstorebackend.repositories.AppPurchaseRepository;
 import pt.inesctec.idsappstorebackend.repositories.AppRepository;
 import pt.inesctec.idsappstorebackend.repositories.AppVersionRepository;
+import pt.inesctec.idsappstorebackend.repositories.UserRepository;
 import pt.inesctec.idsappstorebackend.utils.CertificationLevels;
 import pt.inesctec.idsappstorebackend.utils.Hash;
 import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
+import reactor.core.publisher.Mono;
 
 import java.io.IOException;
 import java.security.NoSuchAlgorithmException;
+import java.security.Principal;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
 
 
 @Service
@@ -35,13 +58,17 @@ import java.util.List;
 public class AppServiceImpl implements AppService{
 
     private final AppRepository appRepository;
-    private final DockerRegistryService dockerRegistryService;
     private final AppVersionRepository appVersionRepository;
     private final AppPurchaseRepository appPurchaseRepository;
+    private final UserRepository userRepository;
 
     private final NotificationService notificationService;
-
     private final HarborServiceImpl harborService;
+    private final IDPService idp;
+
+
+    @Autowired
+    private final OkHttpClient okhttpClient;
 
     @Value("${app.deployURL}")
     private String appDeployUrl;
@@ -49,9 +76,13 @@ public class AppServiceImpl implements AppService{
     @Value("${app.deployURLFilesFolder}")
     private String appDeployFilesConfigFolder;
 
+    @Value("${marketplace.buy_asset_url}")
+    private String engMarketPlaceBaseUrl;
+
     @Override
-    public int createApp(AppCreateOrEditDTO appDTO, String userAccount, String appStoreId) {
+    public int createApp(AppCreateOrEditDTO appDTO, String userAccountEmail, String appStoreId) {
         App appInRepo = this.appRepository.findByName(appDTO.getName().toLowerCase());
+        UserAccount userAccount = userRepository.findByEmail(userAccountEmail);
         if(appInRepo!=null)
             return 302; //found
         else {
@@ -59,7 +90,7 @@ public class AppServiceImpl implements AppService{
             String registryAppName = generateRegistryName(appDTO.getName().toLowerCase());
             try {
                 harborService.createProject(registryAppName);
-                harborService.addMemberToProject(registryAppName,userAccount, HarborServiceImpl.PROJECT_ADMIN);
+                harborService.addMemberToProject(registryAppName,userAccountEmail, HarborServiceImpl.PROJECT_ADMIN);
             } catch (IOException e) {
                 throw new RuntimeException(e);
             } catch (InterruptedException e) {
@@ -78,11 +109,15 @@ public class AppServiceImpl implements AppService{
             app.setOpenAPIURL(appDTO.getOpenAPIURL());
             app.setDeployURL(appDTO.getDeployURL());
             app.setDockerRunCmd(appDTO.getDockerRunCmd());
-            app.setFkOwnerUserAccount(userAccount);
+            app.setFkOwnerUserAccount(userAccountEmail);
             app.setFkAppStoreId(appStoreId);
             app.setCertificationStatus(CertificationLevels.CERTIFIED);
             app.setType(appDTO.getType());
+            app.setPrice(appDTO.getPrice());
             app.setRegistryBaseURL(harborService.getRegistryServerNoProtocol() + "/" + registryAppName+"/"+registryAppName+"-core");
+            if(userAccount!=null){
+                app.setSellerWallet(userAccount.getSellerWallet());
+            }
             this.appRepository.save(app);
 
             return 200; // created
@@ -95,24 +130,29 @@ public class AppServiceImpl implements AppService{
         if(!requesterUser.equals(appInRepo.getFkOwnerUserAccount()))
             return 403; // forbidden. Requester user does not own app.
 
-        if(!appDTO.getName().isEmpty())
+        if(appDTO.getName()!=null && !appDTO.getName().isEmpty())
             appInRepo.setName(appDTO.getName());
-        if(!appDTO.getBuiltForConnector().isEmpty())
+        if(appDTO.getBuiltForConnector()!=null && !appDTO.getBuiltForConnector().isEmpty())
             appInRepo.setBuiltForConnector(appDTO.getBuiltForConnector());
-        if(!appDTO.getConnectorVersion().isEmpty())
+        if(appDTO.getConnectorVersion()!=null && !appDTO.getConnectorVersion().isEmpty())
             appInRepo.setConnectorVersion(appDTO.getConnectorVersion());
-        if(!appDTO.getDescription().isEmpty())
+        if(appDTO.getDescription()!=null && !appDTO.getDescription().isEmpty())
             appInRepo.setDescription(appDTO.getDescription());
-        if(!appDTO.getOpenAPIURL().isEmpty())
+        if(appDTO.getOpenAPIURL()!=null && !appDTO.getOpenAPIURL().isEmpty())
             appInRepo.setOpenAPIURL(appDTO.getOpenAPIURL());
-        if(!appDTO.getDeployURL().isEmpty())
+        if(appDTO.getDeployURL()!=null && !appDTO.getDeployURL().isEmpty())
             appInRepo.setDeployURL(appDTO.getDeployURL());
-        if(!appDTO.getDockerRunCmd().isEmpty())
+        if(appDTO.getDockerRunCmd()!=null && !appDTO.getDockerRunCmd().isEmpty())
             appInRepo.setDockerRunCmd(appDTO.getDockerRunCmd());
-        if(!appDTO.getType().isEmpty())
+        if(appDTO.getType()!=null && !appDTO.getType().isEmpty())
             appInRepo.setType(appDTO.getType());
-        if(!appDTO.getProvider().isEmpty())
+        if(appDTO.getProvider()!=null && !appDTO.getProvider().isEmpty())
             appInRepo.setProvider(appDTO.getProvider().toUpperCase());
+        if(appDTO.getPrice()!=0){
+            appInRepo.setPrice(appDTO.getPrice());
+        }
+        if(appDTO.getReadme()!=null && !appDTO.getReadme().isEmpty())
+            appInRepo.setReadme(appDTO.getReadme());
 
         appInRepo.setBillable((appDTO.isBillable()));
         appRepository.save(appInRepo);
@@ -263,6 +303,19 @@ public class AppServiceImpl implements AppService{
         return this.appRepository.findMyApps(userID);
     }
 
+    @Override
+    public List<App> getUserAppPurchases(String userID) {
+        List<AppPurchase> appPurchases = this.appPurchaseRepository.findByFkUser(userID);
+        List<App> myAppPurchases = new ArrayList<>();
+
+        if(appPurchases!=null && !appPurchases.isEmpty()){
+            for(AppPurchase purchase : appPurchases){
+                myAppPurchases.add(appRepository.findByAppId(purchase.getFkAppId()));
+            }
+        }
+        return myAppPurchases;
+    }
+
     private String extractRepositoryName(String registryBaseUrl){
         return registryBaseUrl.split("/")[1];
     }
@@ -365,5 +418,62 @@ public class AppServiceImpl implements AppService{
         App app = getApp(appId);
         app.setDeployURL(imageName);
         this.appRepository.save(app);
+    }
+
+    public void updateSellerWalletAddress(String userAccountEmail, String sellerWalletAddress){
+        List<App> userApps = this.appRepository.findMyApps(userAccountEmail);
+        for(App app : userApps){
+            app.setSellerWallet(sellerWalletAddress);
+        }
+        this.appRepository.saveAll(userApps);
+    }
+
+    public int validateMarketPlaceAppTxn(Jwt principal, String appId, String hash){
+        int reply = 404;
+        String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
+        WebClient webClient = WebClient.builder()
+                .baseUrl(engMarketPlaceBaseUrl)
+                .build();
+
+        String json= webClient.get()
+                .uri("/receipts/search/findFiltered?appId="+appId+"&hash="+hash)
+                .accept(MediaType.APPLICATION_JSON)
+                .header("Authorization", "Bearer "+principal.getTokenValue())
+                .retrieve()
+                .bodyToMono(String.class)
+                .onErrorResume(WebClientResponseException.class,
+                        ex -> ex.getStatusCode() == HttpStatus.NOT_FOUND ? Mono.error(new NotFoundException()) : Mono.error(ex))
+                .block();
+
+        ObjectMapper mapper = new ObjectMapper();
+        mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,false);
+        MarketPlaceTxnReceiptDTO marketPlaceTxnReceiptDTO;
+        try {
+            marketPlaceTxnReceiptDTO = mapper.readerFor(MarketPlaceTxnReceiptDTO.class).readValue(json);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
+
+        //validate
+        if(marketPlaceTxnReceiptDTO!=null) {
+            for (Receipt receipt : marketPlaceTxnReceiptDTO.get_embedded().getReceipts()) {
+                if (receipt.getHash().equals(hash) && receipt.getAppId().equals(appId) && receipt.getBuyerId().equals(userAccount)){
+                    reply = 200;
+
+                    AppPurchase exists = appPurchaseRepository.findByFkAppIdAndFkUser(appId,receipt.getBuyerId());
+                    if(exists==null){
+                        AppPurchase appPurchase = new AppPurchase();
+                        appPurchase.setPurchasedDate(receipt.getPurchaseDate().toInstant()
+                                .atZone(ZoneId.systemDefault())
+                                .toLocalDateTime());
+                        appPurchase.setFkAppId(appId);
+                        appPurchase.setFkUser(receipt.getBuyerId());
+                        appPurchaseRepository.save(appPurchase);
+                        notificationService.createUserNotification(receipt.getSellerId(),new NotificationInputDTO("User "+receipt.getBuyerId()+" purchased your app and is now using it.",appId,"Info"));
+                    }
+                }
+            }
+        }
+        return reply;
     }
 }

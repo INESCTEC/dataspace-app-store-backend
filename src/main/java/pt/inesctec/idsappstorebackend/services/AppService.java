@@ -1,5 +1,7 @@
 package pt.inesctec.idsappstorebackend.services;
 
+import com.squareup.okhttp.Response;
+import org.springframework.security.oauth2.jwt.Jwt;
 import pt.inesctec.idsappstorebackend.entities.App;
 import pt.inesctec.idsappstorebackend.models.AppCreateOrEditDTO;
 import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
@@ -28,6 +30,8 @@ public interface AppService {
 
     List<App> getUserApps(String userID);
 
+    List<App> getUserAppPurchases(String userID);
+
     List<App> getAllApps(String appStoreId);
 
     List<App> getDownloadedAppsByUser(String fkUserId);
@@ -39,4 +43,8 @@ public interface AppService {
     List<Tag> getappVersionTags(String appId);
 
     List<Artifact> getappVersions(String appId);
+
+    void updateSellerWalletAddress(String userAccountEmail, String sellerWalletAddress);
+
+    int validateMarketPlaceAppTxn(Jwt principal, String appId, String hash);
 }

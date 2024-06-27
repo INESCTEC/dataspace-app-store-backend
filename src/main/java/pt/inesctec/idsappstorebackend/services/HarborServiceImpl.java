@@ -41,6 +41,7 @@ public class HarborServiceImpl implements HarborService{
     private String registryAuthUsername;
     @Value("${registry.auth.password}")
     private String registryAuthPassword;
+
     private ObjectMapper mapper = new ObjectMapper();
     private static final Logger LOG = LoggerFactory.getLogger(HarborServiceImpl.class);
     public static final MediaType JSON = MediaType.parse("application/json; charset=utf-8");
@@ -54,6 +55,7 @@ public class HarborServiceImpl implements HarborService{
 
     @Autowired
     private final OkHttpClient okhttpClient;
+
 
     public HarborResponse createProject(String projectName) throws IOException {
         Project project = new Project();

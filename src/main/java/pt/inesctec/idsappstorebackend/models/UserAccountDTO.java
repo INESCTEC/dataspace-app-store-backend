@@ -16,6 +16,7 @@ public class UserAccountDTO {
     private String email;
     private Integer version;
     private String accessToken;
+    private String sellerWallet;
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdDate;

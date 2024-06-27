@@ -24,6 +24,8 @@ public class AppCreateOrEditDTO {
 
     private String connectorVersion;
 
+    private double price;
+
     //the URL where the public specification will be available
     private String openAPIURL;
 
@@ -35,5 +37,7 @@ public class AppCreateOrEditDTO {
     private String type;
 
     private boolean billable;
+
+    private String readme;
 
 }
