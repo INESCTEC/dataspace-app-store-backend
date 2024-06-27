@@ -38,4 +38,6 @@ public class AppCreateOrEditDTO {
 
     private boolean billable;
 
+    private String readme;
+
 }

@@ -115,27 +115,29 @@ public class AppServiceImpl implements AppService{
         if(!requesterUser.equals(appInRepo.getFkOwnerUserAccount()))
             return 403; // forbidden. Requester user does not own app.
 
-        if(!appDTO.getName().isEmpty())
+        if(appDTO.getName()!=null && !appDTO.getName().isEmpty())
             appInRepo.setName(appDTO.getName());
-        if(!appDTO.getBuiltForConnector().isEmpty())
+        if(appDTO.getBuiltForConnector()!=null && !appDTO.getBuiltForConnector().isEmpty())
             appInRepo.setBuiltForConnector(appDTO.getBuiltForConnector());
-        if(!appDTO.getConnectorVersion().isEmpty())
+        if(appDTO.getConnectorVersion()!=null && !appDTO.getConnectorVersion().isEmpty())
             appInRepo.setConnectorVersion(appDTO.getConnectorVersion());
-        if(!appDTO.getDescription().isEmpty())
+        if(appDTO.getDescription()!=null && !appDTO.getDescription().isEmpty())
             appInRepo.setDescription(appDTO.getDescription());
-        if(!appDTO.getOpenAPIURL().isEmpty())
+        if(appDTO.getOpenAPIURL()!=null && !appDTO.getOpenAPIURL().isEmpty())
             appInRepo.setOpenAPIURL(appDTO.getOpenAPIURL());
-        if(!appDTO.getDeployURL().isEmpty())
+        if(appDTO.getDeployURL()!=null && !appDTO.getDeployURL().isEmpty())
             appInRepo.setDeployURL(appDTO.getDeployURL());
-        if(!appDTO.getDockerRunCmd().isEmpty())
+        if(appDTO.getDockerRunCmd()!=null && !appDTO.getDockerRunCmd().isEmpty())
             appInRepo.setDockerRunCmd(appDTO.getDockerRunCmd());
-        if(!appDTO.getType().isEmpty())
+        if(appDTO.getType()!=null && !appDTO.getType().isEmpty())
             appInRepo.setType(appDTO.getType());
-        if(!appDTO.getProvider().isEmpty())
+        if(appDTO.getProvider()!=null && !appDTO.getProvider().isEmpty())
             appInRepo.setProvider(appDTO.getProvider().toUpperCase());
         if(appDTO.getPrice()!=0){
             appInRepo.setPrice(appDTO.getPrice());
         }
+        if(appDTO.getReadme()!=null && !appDTO.getReadme().isEmpty())
+            appInRepo.setReadme(appDTO.getReadme());
 
         appInRepo.setBillable((appDTO.isBillable()));
         appRepository.save(appInRepo);
