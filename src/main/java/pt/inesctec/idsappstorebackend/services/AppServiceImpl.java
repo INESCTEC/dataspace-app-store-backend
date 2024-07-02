@@ -127,6 +127,7 @@ public class AppServiceImpl implements AppService{
     @Override
     public int editApp(String appId,AppCreateOrEditDTO appDTO, String requesterUser) {
         App appInRepo = this.appRepository.findByAppId(appId);
+        String registryAppName = generateRegistryName(appInRepo.getName().toLowerCase());
         if(!requesterUser.equals(appInRepo.getFkOwnerUserAccount()))
             return 403; // forbidden. Requester user does not own app.
 
@@ -155,6 +156,8 @@ public class AppServiceImpl implements AppService{
             appInRepo.setReadme(appDTO.getReadme());
 
         appInRepo.setBillable((appDTO.isBillable()));
+        harborService.updateProjectVisibility(registryAppName,appDTO.isBillable());
+
         appRepository.save(appInRepo);
         return 202;
     }
@@ -430,7 +433,9 @@ public class AppServiceImpl implements AppService{
 
     public int validateMarketPlaceAppTxn(Jwt principal, String appId, String hash){
         int reply = 404;
+        App app = appRepository.findByAppId(appId);
         String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
+        String appRegistryName = generateRegistryName(app.getName().toLowerCase());
         WebClient webClient = WebClient.builder()
                 .baseUrl(engMarketPlaceBaseUrl)
                 .build();
@@ -469,6 +474,13 @@ public class AppServiceImpl implements AppService{
                         appPurchase.setFkAppId(appId);
                         appPurchase.setFkUser(receipt.getBuyerId());
                         appPurchaseRepository.save(appPurchase);
+                        try {
+                            harborService.addMemberToProject(appRegistryName,userAccount, HarborServiceImpl.DEVELOPER);
+                        } catch (IOException e) {
+                            throw new RuntimeException(e);
+                        } catch (InterruptedException e) {
+                            throw new RuntimeException(e);
+                        }
                         notificationService.createUserNotification(receipt.getSellerId(),new NotificationInputDTO("User "+receipt.getBuyerId()+" purchased your app and is now using it.",appId,"Info"));
                     }
                 }

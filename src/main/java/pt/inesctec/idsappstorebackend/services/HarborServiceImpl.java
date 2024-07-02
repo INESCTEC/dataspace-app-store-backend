@@ -22,10 +22,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
@@ -100,6 +97,32 @@ public class HarborServiceImpl implements HarborService{
         return result;
     }
 
+    public void updateProjectVisibility(String projectName,boolean visibility){
+        try {
+            Project project = this.getProjects(projectName,"false");
+            if(project!=null){
+                project.setPublic(true);
+                ((Map<String, Object>)project.getAdditionalProperties().get("metadata")).put("public",""+visibility);
+
+                HarborResponse result = new HarborResponse();
+                String res;
+                String url = registryServer + registryVersion +"/projects/"+projectName;
+                String body = mapper.writeValueAsString(project);
+                RequestBody requestBody = RequestBody.create(JSON, body);
+                Request request = new Request.Builder().url(url)
+                        .put(requestBody)
+                        .header("Authorization","Basic "+ Base64.getEncoder().encodeToString((registryAuthUsername+":"+registryAuthPassword).getBytes(UTF_8)))
+                        .build();
+                Response response = okhttpClient.newCall(request).execute();
+                LOG.debug(String.format(REQUEST_RESPONSE_INFO, request, response));
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        } catch (HarborClientException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     public HarborResponse removeProject(String projectName) throws IOException, InterruptedException {
         HarborResponse result = new HarborResponse();
         String res;
@@ -139,13 +162,9 @@ public class HarborServiceImpl implements HarborService{
         return result;
     }
 
-    public List<Project> getProjects(String projectName, String isPublic) throws IOException, HarborClientException {
+    public Project getProjects(String projectName, String isPublic) throws IOException, HarborClientException {
         List<NameValuePair> qparams = new ArrayList<>();
-        qparams.add(new BasicNameValuePair("name", projectName));
-        qparams.add(new BasicNameValuePair("public", isPublic));
-        qparams.add(new BasicNameValuePair("with_detail", "false"));
-        qparams.removeIf(o -> Objects.isNull(o.getValue()));
-        String url = registryServer + registryVersion + "projects?" + URLEncodedUtils.format(qparams, "UTF-8");
+        String url = registryServer + registryVersion + "/projects/" + projectName;
         Request request = new Request.Builder().url(url).get()
                 .header("Authorization","Basic "+ Base64.getEncoder().encodeToString(("admin:Harbor12345").getBytes(UTF_8)))
                 .build();
@@ -154,7 +173,7 @@ public class HarborServiceImpl implements HarborService{
         if (response.code() != 200) {
             throw new HarborClientException(String.valueOf(response.code()), response.message());
         }
-        return mapper.readValue(response.body().string(), new TypeReference<List<Project>>() {
+        return mapper.readValue(response.body().string(), new TypeReference<Project>() {
         });
     }
 
