@@ -17,10 +17,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
-import pt.inesctec.idsappstorebackend.entities.App;
-import pt.inesctec.idsappstorebackend.entities.AppPurchase;
-import pt.inesctec.idsappstorebackend.entities.AppVersion;
-import pt.inesctec.idsappstorebackend.entities.UserAccount;
+import pt.inesctec.idsappstorebackend.entities.*;
 import pt.inesctec.idsappstorebackend.exceptions.HarborClientException;
 import pt.inesctec.idsappstorebackend.exceptions.NotFoundException;
 import pt.inesctec.idsappstorebackend.models.*;
@@ -114,7 +111,7 @@ public class AppServiceImpl implements AppService{
             app.setCertificationStatus(CertificationLevels.CERTIFIED);
             app.setType(appDTO.getType());
             app.setPrice(appDTO.getPrice());
-            app.setRegistryBaseURL(harborService.getRegistryServerNoProtocol() + "/" + registryAppName+"/"+registryAppName+"-core");
+            app.setRegistryBaseURL(harborService.getRegistryServerNoProtocol() + "/" + registryAppName);
             if(userAccount!=null){
                 app.setSellerWallet(userAccount.getSellerWallet());
             }
@@ -156,22 +153,22 @@ public class AppServiceImpl implements AppService{
             appInRepo.setReadme(appDTO.getReadme());
 
         appInRepo.setBillable((appDTO.isBillable()));
-        harborService.updateProjectVisibility(registryAppName,appDTO.isBillable());
+        harborService.updateProjectVisibility(registryAppName,!appDTO.isBillable());
 
         appRepository.save(appInRepo);
         return 202;
     }
 
     @Override
-    public int createAppVersion(String appID, AppVersionDTO appVersionDTO, String requesterUser) {
+    public String createAppVersion(String appID, AppVersionDTO appVersionDTO, String requesterUser) {
         App appInRepo = this.appRepository.findByAppId(appID);
         //check if user is owner of the app
         if(!requesterUser.equals(appInRepo.getFkOwnerUserAccount()))
-            return 403; //forbiden. the requester user does not own this app.
+            return ""+403; //forbiden. the requester user does not own this app.
         if(appInRepo==null)
-            return 404; //found
+            return ""+404; //found
         if(searchVersionInAppVersionList(appInRepo.getAppVersionList(),appVersionDTO.getVersion())==302)
-            return 302;
+            return ""+302;
         else{
             AppVersion appVersion = new AppVersion();
             appVersion.setVersionComments(appVersionDTO.getVersionComments());
@@ -181,6 +178,38 @@ public class AppServiceImpl implements AppService{
             appInRepo.addAppVersion(appVersion);
             appInRepo.setCertificationStatus(CertificationLevels.NOT_CERTIFIED);
             this.appRepository.save(appInRepo);
+
+            appInRepo = this.appRepository.findByAppId(appID);
+            String versionID= this.searchVersionUUIDInAppVersionList(appInRepo.getAppVersionList(),appVersionDTO.getVersion());
+
+            return versionID;
+        }
+    }
+
+    @Override
+    public int createAppVersionImage(String appId, String appVersionId, AppVersionImageDTO appVersionImageDTO, String requesterUser) {
+        App appInRepo = this.appRepository.findByAppId(appId);
+        //check if user is owner of the app
+        if(!requesterUser.equals(appInRepo.getFkOwnerUserAccount()))
+            return 403; //forbiden. the requester user does not own this app.
+        if(appInRepo==null)
+            return 404; //found
+        if(searchAppVersionImageFromAppList(appInRepo,appVersionId,appVersionImageDTO.getComponentVersion())==302)
+            return 302;
+        else {
+            AppVersionImage image = new AppVersionImage();
+            image.setFkAppVersionId(appVersionId);
+            image.setComponentName(appVersionImageDTO.getComponentName());
+            image.setComponentVersion(appVersionImageDTO.getComponentVersion());
+            image.setRegistryImageURLName(appInRepo.getRegistryBaseURL()+"/"+appVersionImageDTO.getComponentName()+":"+appVersionImageDTO.getComponentVersion());
+
+            for(AppVersion version : appInRepo.getAppVersionList()){
+                if(version.getAppVersionId().equals(appVersionId)){
+                    version.getAppVersionImageList().add(image);
+                }
+            }
+            this.appRepository.save(appInRepo);
+
             return 200;
         }
     }
@@ -342,11 +371,26 @@ public class AppServiceImpl implements AppService{
         return ret;
     }
 
-    private AppVersion retrieveAppVersionFromAppList(App app, String appVersionId){
-        AppVersion ret = null;
+    private String searchVersionUUIDInAppVersionList(List<AppVersion> appVersionList, String version){
+        String ret="";
+        for(AppVersion appVersion : appVersionList){
+            if (appVersion.getVersion().equals(version)) {
+                ret = appVersion.getAppVersionId();
+                break;
+            }
+        }
+        return ret;
+    }
+
+    private int searchAppVersionImageFromAppList(App app, String appVersionId, String appVersionImageId){
+        int ret = 200;
         for(AppVersion appVersion : app.getAppVersionList()){
             if(appVersion.getAppVersionId().equals(appVersionId))
-                ret = appVersion;
+                for(AppVersionImage image : appVersion.getAppVersionImageList()){
+                    if(image.getComponentVersion().equals(appVersionImageId)){
+                       ret = 302;
+                    }
+                }
         }
         return ret;
     }
@@ -390,6 +434,7 @@ public class AppServiceImpl implements AppService{
         return artifacts;
     }
 
+    /*
     public List<Tag> getappVersionTags(String appId){
         App app = appRepository.findByAppId(appId);
         String appRegistryName = generateRegistryName(app.getName().toLowerCase());
@@ -410,6 +455,45 @@ public class AppServiceImpl implements AppService{
         }
        return tags;
     }
+    */
+
+    public AppVersionWithListDTO getappVersionTags(String appId, String appVersionId){
+        App app = this.appRepository.findByAppId(appId);
+        AppVersion appVersion = this.appVersionRepository.findByAppVersionIdAndFkAppId(appVersionId,appId);
+        String appRegistryName = generateRegistryName(app.getName().toLowerCase());
+        List<Artifact> artifacts = null;
+
+        AppVersionWithListDTO appVersionWithListDTO = new AppVersionWithListDTO();
+        appVersionWithListDTO.setVersionId(appVersionId);
+        appVersionWithListDTO.setCertificationStatus(appVersion.getCertificationStatus());
+
+        List<AppVersionImageDTO> appVersionImageDTOS = new ArrayList<>();
+
+        for(AppVersionImage image :appVersion.getAppVersionImageList()){
+            try {
+                artifacts = this.harborService.getArtifact(appRegistryName, image.getComponentName());
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            } catch (HarborClientException e) {
+                throw new RuntimeException(e);
+            }
+            if(artifacts!=null){
+                AppVersionImageDTO imageDTO = new AppVersionImageDTO();
+                imageDTO.setComponentName(image.getComponentName());
+                for(Artifact artifact : artifacts){
+                    for(Tag tag : artifact.getTags()){
+                        if(tag.containsName(image.getComponentVersion())){
+                            imageDTO.setComponentVersion(image.getComponentVersion());
+                        }
+                    }
+                }
+                appVersionImageDTOS.add(imageDTO);
+            }
+        }
+        appVersionWithListDTO.setAppVersionImageList(appVersionImageDTOS);
+        return appVersionWithListDTO;
+    }
+
 
     public void updateOpenAPIURL(String appId, String fileName){
         App app = getApp(appId);

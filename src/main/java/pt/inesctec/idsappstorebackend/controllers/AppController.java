@@ -18,9 +18,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pt.inesctec.idsappstorebackend.entities.App;
 import pt.inesctec.idsappstorebackend.exceptions.AppNotFoundException;
 import pt.inesctec.idsappstorebackend.exceptions.AuthException;
-import pt.inesctec.idsappstorebackend.models.AppCreateOrEditDTO;
-import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
-import pt.inesctec.idsappstorebackend.models.UploadFileResponseDTO;
+import pt.inesctec.idsappstorebackend.models.*;
 import pt.inesctec.idsappstorebackend.models.harbor.Tag;
 import pt.inesctec.idsappstorebackend.models.tsgConnector.TSGCoreContainerYAMLFilePOJO;
 import pt.inesctec.idsappstorebackend.services.*;
@@ -126,12 +124,30 @@ public class AppController {
     @PostMapping(AppStorePaths.APP_PATH_ID)
     public ResponseEntity<?> createAppVersion(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId, @RequestBody AppVersionDTO appVersionDTO){
         String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
-        int reply = appService.createAppVersion(appId,appVersionDTO, userAccount);
+        String reply = appService.createAppVersion(appId,appVersionDTO, userAccount);
 
         ResponseEntity<?> ret = null;
-        if(reply==200){
-            return ResponseEntity.ok().build();
+        if(reply.equals("302")){
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Corresponding app version exists.");
         }
+        if(reply.equals("403")){
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You do not own the app to which you are trying to create an app version.");
+        }
+        if(reply.equals("404")){
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Corresponding app not found.");
+        }
+        else{
+            return ResponseEntity.ok(reply);
+            //return ResponseEntity.badRequest().body("It was not possible to create version "+ appVersionDTO.getVersion()+ " in app: "+appId +" by: "+ userAccount);
+        }
+    }
+
+    @PostMapping(AppStorePaths.APP_VERSION_IMAGE_PATH_ID)
+    public ResponseEntity<?> createAppVersionImage(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId, @PathVariable("appVersion") String appVersionId, @RequestBody AppVersionImageDTO appVersionImageDTO){
+        String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
+        int reply = appService.createAppVersionImage(appId,appVersionId, appVersionImageDTO,userAccount);
+
+        ResponseEntity<?> ret = null;
         if(reply==302){
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Corresponding app version exists.");
         }
@@ -141,9 +157,9 @@ public class AppController {
         if(reply==404){
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Corresponding app not found.");
         }
-
         else{
-            return ResponseEntity.badRequest().body("It was not possible to create version "+ appVersionDTO.getVersion()+ " in app: "+appId +" by: "+ userAccount);
+            return ResponseEntity.ok(reply);
+            //return ResponseEntity.badRequest().body("It was not possible to create version "+ appVersionDTO.getVersion()+ " in app: "+appId +" by: "+ userAccount);
         }
     }
 
@@ -225,19 +241,6 @@ public class AppController {
         }
     }
 
-    /*
-    @PostMapping(AppStorePaths.APP_PATH_ID+"/purchase")
-    public ResponseEntity<List<App>> purchasedApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId){
-        String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
-        int ret = this.appService.purchaseApp(appId,userAccount);
-        if(ret==200)
-            return ResponseEntity.ok().build();
-        else{
-            return ResponseEntity.notFound().build();
-        }
-    }
-     */
-
     @GetMapping(AppStorePaths.MY_APP_PATH)
     public ResponseEntity<List<App>> getAllUserApps(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal){
         String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
@@ -260,13 +263,13 @@ public class AppController {
         }
     }
 
-    @GetMapping(AppStorePaths.APP_VERSIONS)
-    public ResponseEntity<List<Tag>> getAAppVersions(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId){
-        List<Tag> tags = this.appService.getappVersionTags(appId);
-        if(tags.isEmpty())
+    @GetMapping(AppStorePaths.APP_VERSIONS_INFO)
+    public ResponseEntity<AppVersionWithListDTO> getAAppVersions(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId, @PathVariable("appVersion") String appVersionId){
+        AppVersionWithListDTO appVersionWithListDTO = this.appService.getappVersionTags(appId,appVersionId);
+        if(appVersionWithListDTO==null)
             return ResponseEntity.notFound().build();
         else{
-            return ResponseEntity.ok(tags);
+            return ResponseEntity.ok(appVersionWithListDTO);
         }
     }
 
@@ -341,7 +344,6 @@ public class AppController {
     public void staggGeature(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId,@PathVariable("appVersion") String appVersion) {
 
     }
-
 
     @GetMapping(AppStorePaths.APP_PATH_ID_VALIDATE_MARKETPLACE_TXN_APP)
     public ResponseEntity validateMarketPlaceAppTxn(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId, @PathVariable("hash") String hash){

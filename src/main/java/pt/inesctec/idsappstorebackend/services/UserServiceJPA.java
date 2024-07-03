@@ -219,10 +219,15 @@ UserServiceJPA implements UserService {
     public void patchUserIDSInfo(Jwt principal, String idsid, String curator, String maintainer){
         String accountEmail = this.idp.getUserEmailByAuthenticationPrincipal(principal);
         UserAccount userAccount = this.userRepository.findByEmail(accountEmail);
-        userAccount.setIdsid(idsid);
-        userAccount.setCurator(curator);
-        userAccount.setMaintainer(maintainer);
-
+        if(idsid!=null && !idsid.isEmpty()){
+            userAccount.setIdsid(idsid);
+        }
+        if(curator!=null && !curator.isEmpty()){
+            userAccount.setCurator(curator);
+        }
+        if(maintainer!=null && !maintainer.isEmpty()){
+            userAccount.setMaintainer(maintainer);
+        }
         userRepository.save(userAccount);
     }
 
