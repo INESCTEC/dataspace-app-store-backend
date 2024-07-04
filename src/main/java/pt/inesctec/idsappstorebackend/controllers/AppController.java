@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pt.inesctec.idsappstorebackend.entities.App;
+import pt.inesctec.idsappstorebackend.entities.AppVersion;
 import pt.inesctec.idsappstorebackend.exceptions.AppNotFoundException;
 import pt.inesctec.idsappstorebackend.exceptions.AuthException;
 import pt.inesctec.idsappstorebackend.models.*;
@@ -122,22 +123,22 @@ public class AppController {
     }
 
     @PostMapping(AppStorePaths.APP_PATH_ID)
-    public ResponseEntity<?> createAppVersion(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId, @RequestBody AppVersionDTO appVersionDTO){
+    public ResponseEntity<StringReplyDTO> createAppVersion(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId, @RequestBody AppVersionDTO appVersionDTO){
         String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
         String reply = appService.createAppVersion(appId,appVersionDTO, userAccount);
 
         ResponseEntity<?> ret = null;
         if(reply.equals("302")){
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Corresponding app version exists.");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new StringReplyDTO("Corresponding app version exists."));
         }
         if(reply.equals("403")){
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You do not own the app to which you are trying to create an app version.");
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new StringReplyDTO("You do not own the app to which you are trying to create an app version."));
         }
         if(reply.equals("404")){
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Corresponding app not found.");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new StringReplyDTO("Corresponding app not found."));
         }
         else{
-            return ResponseEntity.ok(reply);
+            return ResponseEntity.ok(new StringReplyDTO(reply));
             //return ResponseEntity.badRequest().body("It was not possible to create version "+ appVersionDTO.getVersion()+ " in app: "+appId +" by: "+ userAccount);
         }
     }
@@ -263,8 +264,8 @@ public class AppController {
         }
     }
 
-    @GetMapping(AppStorePaths.APP_VERSIONS_INFO)
-    public ResponseEntity<AppVersionWithListDTO> getAAppVersions(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId, @PathVariable("appVersion") String appVersionId){
+    @GetMapping(AppStorePaths.APP_VERSION_INFO)
+    public ResponseEntity<AppVersionWithListDTO> getAAppVersionDetail(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId,@PathVariable("appVersionId") String appVersionId){
         AppVersionWithListDTO appVersionWithListDTO = this.appService.getappVersionTags(appId,appVersionId);
         if(appVersionWithListDTO==null)
             return ResponseEntity.notFound().build();

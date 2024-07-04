@@ -47,7 +47,7 @@ public interface AppService {
 
     //List<Tag> getappVersionTags(String appId);
 
-    AppVersionWithListDTO getappVersionTags(String appId, String appVersionId);
+    AppVersionWithListDTO getappVersionTags(String appId,String appVersionId);
 
     List<Artifact> getappVersions(String appId);
 

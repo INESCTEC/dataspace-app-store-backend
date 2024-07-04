@@ -4,6 +4,8 @@ import jakarta.persistence.Column;
 import lombok.*;
 import lombok.extern.jackson.Jacksonized;
 
+import java.util.Date;
+
 @Getter
 @Setter
 @AllArgsConstructor
@@ -11,6 +13,7 @@ public class AppVersionImageDTO {
 
     private String componentName;
     private String componentVersion;
+    private Date pushDate;
 
     public AppVersionImageDTO() {
     }

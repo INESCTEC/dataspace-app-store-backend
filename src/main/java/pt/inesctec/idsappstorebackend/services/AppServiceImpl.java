@@ -457,15 +457,20 @@ public class AppServiceImpl implements AppService{
     }
     */
 
-    public AppVersionWithListDTO getappVersionTags(String appId, String appVersionId){
+    public AppVersionWithListDTO getappVersionTags(String appId,String appVersionId){
         App app = this.appRepository.findByAppId(appId);
-        AppVersion appVersion = this.appVersionRepository.findByAppVersionIdAndFkAppId(appVersionId,appId);
         String appRegistryName = generateRegistryName(app.getName().toLowerCase());
+        AppVersion appVersion = this.appVersionRepository.findByAppVersionIdAndFkAppId(appVersionId,appId);
+
+        List<AppVersion> appVersionList = app.getAppVersionList();
+
         List<Artifact> artifacts = null;
 
         AppVersionWithListDTO appVersionWithListDTO = new AppVersionWithListDTO();
-        appVersionWithListDTO.setVersionId(appVersionId);
+        appVersionWithListDTO.setVersionId(appVersion.getAppVersionId());
         appVersionWithListDTO.setCertificationStatus(appVersion.getCertificationStatus());
+        appVersionWithListDTO.setAppVersionName(appVersion.getVersion());
+        appVersionWithListDTO.setRegistrationDate(appVersion.getRegistrationDate());
 
         List<AppVersionImageDTO> appVersionImageDTOS = new ArrayList<>();
 
@@ -484,6 +489,7 @@ public class AppServiceImpl implements AppService{
                     for(Tag tag : artifact.getTags()){
                         if(tag.containsName(image.getComponentVersion())){
                             imageDTO.setComponentVersion(image.getComponentVersion());
+                            imageDTO.setPushDate(tag.getPush_time());
                         }
                     }
                 }
@@ -491,6 +497,7 @@ public class AppServiceImpl implements AppService{
             }
         }
         appVersionWithListDTO.setAppVersionImageList(appVersionImageDTOS);
+
         return appVersionWithListDTO;
     }
 
