@@ -32,6 +32,7 @@ public final class AppStorePaths {
     public static final String APP_YAML_UPLOAD_PATH_URL = APP_VERSION_PATH_ID + "/openapi";
     public static final String APP_VALUES_YAML_UPLOAD_PATH_URL = APP_VERSION_PATH_ID + "/values";
     public static final String APP_VERSION_INFO = APP_VERSION_PATH_ID + "/images";
+    public static final String APP_VERSION_IMAGE_PATH_URL = APP_VERSION_PATH_ID + "/images/{imageId}";
     public static final String APP_TSG_CONFIG = APP_VERSION_PATH_ID+"/tsg-config";
     public static final String APP_STAGG_TESTS = APP_VERSION_PATH_ID+"/staggFeature";
 

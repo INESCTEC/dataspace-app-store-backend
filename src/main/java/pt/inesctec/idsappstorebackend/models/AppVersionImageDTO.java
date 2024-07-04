@@ -11,6 +11,7 @@ import java.util.Date;
 @AllArgsConstructor
 public class AppVersionImageDTO {
 
+    private String versionImageId;
     private String componentName;
     private String componentVersion;
     private Date pushDate;

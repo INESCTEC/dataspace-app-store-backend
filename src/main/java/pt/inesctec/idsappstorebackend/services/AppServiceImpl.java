@@ -27,10 +27,7 @@ import pt.inesctec.idsappstorebackend.models.harbor.Tag;
 import pt.inesctec.idsappstorebackend.models.ids.SelfDescriptionDTO;
 import pt.inesctec.idsappstorebackend.models.marketplace.MarketPlaceTxnReceiptDTO;
 import pt.inesctec.idsappstorebackend.models.marketplace.Receipt;
-import pt.inesctec.idsappstorebackend.repositories.AppPurchaseRepository;
-import pt.inesctec.idsappstorebackend.repositories.AppRepository;
-import pt.inesctec.idsappstorebackend.repositories.AppVersionRepository;
-import pt.inesctec.idsappstorebackend.repositories.UserRepository;
+import pt.inesctec.idsappstorebackend.repositories.*;
 import pt.inesctec.idsappstorebackend.utils.CertificationLevels;
 import pt.inesctec.idsappstorebackend.utils.Hash;
 import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
@@ -56,6 +53,8 @@ public class AppServiceImpl implements AppService{
 
     private final AppRepository appRepository;
     private final AppVersionRepository appVersionRepository;
+    private final AppVersionImageRepository appVersionImageRepository;
+
     private final AppPurchaseRepository appPurchaseRepository;
     private final UserRepository userRepository;
 
@@ -194,7 +193,7 @@ public class AppServiceImpl implements AppService{
             return 403; //forbiden. the requester user does not own this app.
         if(appInRepo==null)
             return 404; //found
-        if(searchAppVersionImageFromAppList(appInRepo,appVersionId,appVersionImageDTO.getComponentVersion())==302)
+        if(searchAppVersionImageFromAppList(appInRepo,appVersionId,appVersionImageDTO.getComponentName(),appVersionImageDTO.getComponentVersion())==302)
             return 302;
         else {
             AppVersionImage image = new AppVersionImage();
@@ -318,6 +317,31 @@ public class AppServiceImpl implements AppService{
 
     }
 
+    public int deleteAppVersionImage(String appID, String version, String imageIdString, String requesterUser) {
+        AppVersionImage appVersionImage = this.appVersionImageRepository.findByVersionImageId(imageIdString);
+        App app = this.appRepository.findByAppId(appID);
+
+        String appRegistryName = generateRegistryName(app.getName().toLowerCase());
+        HarborResponse artifactRemovalReply = null;
+        if(!requesterUser.equals(app.getFkOwnerUserAccount())){
+            return 403; //forbidden. Requester user does not own the app being deleted.
+        }
+        {
+            try {
+                artifactRemovalReply = this.harborService.removeRepositoryArtifact(appRegistryName,appVersionImage.getComponentName(),appVersionImage.getComponentVersion());
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+
+        this.appVersionImageRepository.deleteByAppVersionImageId(imageIdString);
+
+        return Integer.parseInt(artifactRemovalReply.getCode());
+
+    }
+
     public App getApp(String appId){
         return this.appRepository.findByAppId(appId);
     }
@@ -382,12 +406,12 @@ public class AppServiceImpl implements AppService{
         return ret;
     }
 
-    private int searchAppVersionImageFromAppList(App app, String appVersionId, String appVersionImageId){
+    private int searchAppVersionImageFromAppList(App app, String appVersionId, String appVersionImageName, String appVersionImageId){
         int ret = 200;
         for(AppVersion appVersion : app.getAppVersionList()){
             if(appVersion.getAppVersionId().equals(appVersionId))
                 for(AppVersionImage image : appVersion.getAppVersionImageList()){
-                    if(image.getComponentVersion().equals(appVersionImageId)){
+                    if(image.getComponentName().equals(appVersionImageName) && image.getComponentVersion().equals(appVersionImageId)){
                        ret = 302;
                     }
                 }
@@ -434,29 +458,6 @@ public class AppServiceImpl implements AppService{
         return artifacts;
     }
 
-    /*
-    public List<Tag> getappVersionTags(String appId){
-        App app = appRepository.findByAppId(appId);
-        String appRegistryName = generateRegistryName(app.getName().toLowerCase());
-        List<Artifact> artifacts = null;
-
-        try {
-            artifacts = this.harborService.getArtifact(appRegistryName,appRegistryName+"-core");
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        } catch (HarborClientException e) {
-            throw new RuntimeException(e);
-        }
-        List<Tag> tags = new ArrayList<>();
-        if(artifacts!=null){
-            for(Artifact artifact :artifacts){
-                tags.add(artifact.getTags().get(0));
-            }
-        }
-       return tags;
-    }
-    */
-
     public AppVersionWithListDTO getappVersionTags(String appId,String appVersionId){
         App app = this.appRepository.findByAppId(appId);
         String appRegistryName = generateRegistryName(app.getName().toLowerCase());
@@ -485,6 +486,7 @@ public class AppServiceImpl implements AppService{
             if(artifacts!=null){
                 AppVersionImageDTO imageDTO = new AppVersionImageDTO();
                 imageDTO.setComponentName(image.getComponentName());
+                imageDTO.setVersionImageId(image.getVersionImageId());
                 for(Artifact artifact : artifacts){
                     for(Tag tag : artifact.getTags()){
                         if(tag.containsName(image.getComponentVersion())){
