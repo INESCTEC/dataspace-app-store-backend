@@ -15,7 +15,7 @@ public interface HarborService {
 
     public HarborResponse removeProject(String projectName) throws IOException, InterruptedException;
 
-    public List<Project> getProjects(String projectName, String isPublic) throws IOException, HarborClientException;
+    public Project getProjects(String projectName, String isPublic) throws IOException, HarborClientException;
 
     public HarborResponse addMemberToProject(String projectName, String member_username, int role) throws IOException, InterruptedException;
 

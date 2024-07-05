@@ -3,8 +3,11 @@ package pt.inesctec.idsappstorebackend.services;
 import com.squareup.okhttp.Response;
 import org.springframework.security.oauth2.jwt.Jwt;
 import pt.inesctec.idsappstorebackend.entities.App;
+import pt.inesctec.idsappstorebackend.entities.UserAccount;
 import pt.inesctec.idsappstorebackend.models.AppCreateOrEditDTO;
 import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
+import pt.inesctec.idsappstorebackend.models.AppVersionImageDTO;
+import pt.inesctec.idsappstorebackend.models.AppVersionWithListDTO;
 import pt.inesctec.idsappstorebackend.models.harbor.Artifact;
 import pt.inesctec.idsappstorebackend.models.harbor.Tag;
 
@@ -16,7 +19,9 @@ public interface AppService {
 
     int editApp(String appId,AppCreateOrEditDTO appDTO, String requesterUser);
 
-    int createAppVersion(String appID, AppVersionDTO appVersionDTO, String requesterUser);
+    String createAppVersion(String appID, AppVersionDTO appVersionDTO, String requesterUser);
+
+    int createAppVersionImage(String appId, String appVersionId, AppVersionImageDTO appVersionImageDTO, String userAccount);
 
     int editAppVersion(String appID, String appVersionId, AppVersionDTO appVersionDTO, String requesterUser);
 
@@ -40,11 +45,15 @@ public interface AppService {
 
     void updateOpenAPIURL(String appId, String fileName);
 
-    List<Tag> getappVersionTags(String appId);
+    //List<Tag> getappVersionTags(String appId);
+
+    AppVersionWithListDTO getappVersionTags(String appId,String appVersionId);
 
     List<Artifact> getappVersions(String appId);
 
     void updateSellerWalletAddress(String userAccountEmail, String sellerWalletAddress);
+
+    void updateHasDockerComposeFile(String appId, String appVersionId, boolean value);
 
     int validateMarketPlaceAppTxn(Jwt principal, String appId, String hash);
 }

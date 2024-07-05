@@ -70,4 +70,11 @@ public class Tag {
     public void setRepository_id(int repository_id) {
         this.repository_id = repository_id;
     }
+
+    public boolean containsName(String name){
+        if(this.name.equals(name))
+            return true;
+        else
+            return false;
+    }
 }

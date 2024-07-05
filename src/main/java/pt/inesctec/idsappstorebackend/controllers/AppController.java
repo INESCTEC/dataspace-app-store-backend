@@ -18,11 +18,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pt.inesctec.idsappstorebackend.entities.App;
 import pt.inesctec.idsappstorebackend.exceptions.AppNotFoundException;
 import pt.inesctec.idsappstorebackend.exceptions.AuthException;
-import pt.inesctec.idsappstorebackend.models.AppCreateOrEditDTO;
-import pt.inesctec.idsappstorebackend.models.AppVersionDTO;
-import pt.inesctec.idsappstorebackend.models.UploadFileResponseDTO;
-import pt.inesctec.idsappstorebackend.models.harbor.Tag;
-import pt.inesctec.idsappstorebackend.models.tsgConnector.TSGCoreContainerYAMLFilePOJO;
+import pt.inesctec.idsappstorebackend.models.*;
+import pt.inesctec.idsappstorebackend.models.tsgConnector.TSGCoreContainerYAMLFilePOJO_3_2_8;
 import pt.inesctec.idsappstorebackend.services.*;
 import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
 import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
@@ -42,6 +39,7 @@ public class AppController {
     private final FileStorageService fileStorageService;
     private final TSGConnectorService tsgConnectorService;
     private final YamlProcessorServiceImpl yamlProcessorService;
+    private final ComposeProcessorServiceImpl composeProcessorService;
     private final HarborServiceImpl harborService;
 
     @Value("${file.upload-dir}")
@@ -124,14 +122,32 @@ public class AppController {
     }
 
     @PostMapping(AppStorePaths.APP_PATH_ID)
-    public ResponseEntity<?> createAppVersion(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId, @RequestBody AppVersionDTO appVersionDTO){
+    public ResponseEntity<StringReplyDTO> createAppVersion(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId, @RequestBody AppVersionDTO appVersionDTO){
         String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
-        int reply = appService.createAppVersion(appId,appVersionDTO, userAccount);
+        String reply = appService.createAppVersion(appId,appVersionDTO, userAccount);
 
         ResponseEntity<?> ret = null;
-        if(reply==200){
-            return ResponseEntity.ok().build();
+        if(reply.equals("302")){
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new StringReplyDTO("Corresponding app version exists."));
         }
+        if(reply.equals("403")){
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new StringReplyDTO("You do not own the app to which you are trying to create an app version."));
+        }
+        if(reply.equals("404")){
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new StringReplyDTO("Corresponding app not found."));
+        }
+        else{
+            return ResponseEntity.ok(new StringReplyDTO(reply));
+            //return ResponseEntity.badRequest().body("It was not possible to create version "+ appVersionDTO.getVersion()+ " in app: "+appId +" by: "+ userAccount);
+        }
+    }
+
+    @PostMapping(AppStorePaths.APP_VERSION_IMAGE_PATH_ID)
+    public ResponseEntity<?> createAppVersionImage(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId, @PathVariable("appVersionId") String appVersionId, @RequestBody AppVersionImageDTO appVersionImageDTO){
+        String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
+        int reply = appService.createAppVersionImage(appId,appVersionId, appVersionImageDTO,userAccount);
+
+        ResponseEntity<?> ret = null;
         if(reply==302){
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Corresponding app version exists.");
         }
@@ -141,9 +157,9 @@ public class AppController {
         if(reply==404){
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Corresponding app not found.");
         }
-
         else{
-            return ResponseEntity.badRequest().body("It was not possible to create version "+ appVersionDTO.getVersion()+ " in app: "+appId +" by: "+ userAccount);
+            return ResponseEntity.ok(reply);
+            //return ResponseEntity.badRequest().body("It was not possible to create version "+ appVersionDTO.getVersion()+ " in app: "+appId +" by: "+ userAccount);
         }
     }
 
@@ -205,6 +221,25 @@ public class AppController {
         }
     }
 
+    @DeleteMapping(AppStorePaths.APP_VERSION_IMAGE_PATH_URL)
+    public ResponseEntity<?> removeAppVersionImage(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId, @PathVariable("appVersionId") String appVersion,  @PathVariable("imageId") String appVersionImage){
+        String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
+        App app = this.appService.getApp(appId);;
+        if(app!=null){
+            int reply = this.appService.deleteAppVersionImage(appId,appVersion,appVersionImage,userAccount);
+
+            if(reply==403){
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You do not own the app to which you are trying to create an app version.");
+            }
+            ResponseMessage msg = ResponseMessage.ok();
+            msg.setMessage("App Version Image deleted. "+appVersion);
+            return new ResponseEntity<>(msg, HttpStatus.OK);
+        }
+        else{
+            return ResponseEntity.notFound().build();
+        }
+    }
+
     @GetMapping(AppStorePaths.APP_PATH+"/all")
     public ResponseEntity<List<App>> getAllApps(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId){
         List<App> appList = this.appService.getAllApps(appStoreId);
@@ -224,19 +259,6 @@ public class AppController {
             return ResponseEntity.ok(appList);
         }
     }
-
-    /*
-    @PostMapping(AppStorePaths.APP_PATH_ID+"/purchase")
-    public ResponseEntity<List<App>> purchasedApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId){
-        String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
-        int ret = this.appService.purchaseApp(appId,userAccount);
-        if(ret==200)
-            return ResponseEntity.ok().build();
-        else{
-            return ResponseEntity.notFound().build();
-        }
-    }
-     */
 
     @GetMapping(AppStorePaths.MY_APP_PATH)
     public ResponseEntity<List<App>> getAllUserApps(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal){
@@ -260,18 +282,18 @@ public class AppController {
         }
     }
 
-    @GetMapping(AppStorePaths.APP_VERSIONS)
-    public ResponseEntity<List<Tag>> getAAppVersions(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId){
-        List<Tag> tags = this.appService.getappVersionTags(appId);
-        if(tags.isEmpty())
+    @GetMapping(AppStorePaths.APP_VERSION_INFO)
+    public ResponseEntity<AppVersionWithListDTO> getAAppVersionDetail(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId,@PathVariable("appVersionId") String appVersionId){
+        AppVersionWithListDTO appVersionWithListDTO = this.appService.getappVersionTags(appId,appVersionId);
+        if(appVersionWithListDTO==null)
             return ResponseEntity.notFound().build();
         else{
-            return ResponseEntity.ok(tags);
+            return ResponseEntity.ok(appVersionWithListDTO);
         }
     }
 
     @PostMapping(AppStorePaths.APP_YAML_UPLOAD_PATH_URL)
-    public ResponseEntity<?> uploadFileOpenApiFile(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId,@PathVariable("appVersion") String appVersion) {
+    public ResponseEntity<?> uploadFileOpenApiFile(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId,@PathVariable("appVersionId") String appVersion) {
         if(!file.getContentType().equals("application/x-yaml")){
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only application/x-yaml files are eligible.");
         }
@@ -291,8 +313,28 @@ public class AppController {
         return ResponseEntity.ok(new UploadFileResponseDTO(fileName, fileDownloadUri,file.getContentType(), file.getSize()));
     }
 
+    @PostMapping(AppStorePaths.APP_VERSION_UPLOAD_COMPOSE)
+    public ResponseEntity<?> uploadAppVersionDockerCompose(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId,@PathVariable("appVersionId") String appVersion) {
+        //if(!file.getContentType().equals("application/x-yaml")){
+        //    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only application/x-yaml files are eligible.");
+        //}
+        if(file.getSize() > 10000){ // file size of 10 KB
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("File is too large. Limit is 10KB");
+        }
+        String fileName = composeProcessorService.generateFullComposeFilePath(appId,appVersion);
+        fileStorageService.storeFile(file,fileName);
+
+        String fileDownloadUri = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/downloadFile/")
+                .path(fileName)
+                .toUriString();
+
+        this.appService.updateHasDockerComposeFile(appId,appVersion,true);
+        return ResponseEntity.ok(new UploadFileResponseDTO(fileName, fileDownloadUri,file.getContentType(), file.getSize()));
+    }
+
     @PostMapping(AppStorePaths.APP_VALUES_YAML_UPLOAD_PATH_URL)
-    public ResponseEntity<?> uploadFileConnectorValuesYamlFile(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @RequestParam("file") MultipartFile file, @PathVariable("appId") String appId, @PathVariable("appVersion") String appVersion) {
+    public ResponseEntity<?> uploadFileConnectorValuesYamlFile(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @RequestParam("file") MultipartFile file, @PathVariable("appId") String appId, @PathVariable("appVersionId") String appVersion) {
         String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
         if(!file.getContentType().equals("application/x-yaml")){
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only application/x-yaml files are eligible.");
@@ -311,13 +353,13 @@ public class AppController {
     }
 
     @GetMapping (AppStorePaths.APP_TSG_CONFIG)
-    public ResponseEntity<Resource> tsgConfigGenerator(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId, @PathVariable("appVersion") String appVersion) {
+    public ResponseEntity<Resource> tsgConfigGenerator(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId, @PathVariable("appVersionId") String appVersion) {
         Path fileStorageLocation = Paths.get(yamlFileServerDirPath);
         String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
-        TSGCoreContainerYAMLFilePOJO pojo = null;
+        TSGCoreContainerYAMLFilePOJO_3_2_8 pojo = null;
         Resource resource = null;
         try {
-            pojo = tsgConnectorService.createAppConnectorDeployConfiguration(appId,appVersion,userAccount);
+            pojo = tsgConnectorService.createAppConnectorDeployConfiguration_3_2_8(appId,appVersion,userAccount);
             String filePath = yamlProcessorService.processOutputFile(pojo,appId,appVersion);
             Path file = fileStorageLocation.resolve(filePath).normalize();
             resource = new UrlResource(file.toUri());
@@ -327,7 +369,7 @@ public class AppController {
             throw new RuntimeException(e);
         }
 
-        this.appService.updateDeployURL(appId,pojo.getContainerDeployURL());
+        //this.appService.updateDeployURL(appId,pojo.getContainerDeployURL());
 
         if(resource.exists() || resource.isReadable()){
             return ResponseEntity.ok().body(resource);
@@ -338,10 +380,9 @@ public class AppController {
     }
 
     @PostMapping(AppStorePaths.APP_STAGG_TESTS)
-    public void staggGeature(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId,@PathVariable("appVersion") String appVersion) {
+    public void staggGeature(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId,@PathVariable("appVersionId") String appVersion) {
 
     }
-
 
     @GetMapping(AppStorePaths.APP_PATH_ID_VALIDATE_MARKETPLACE_TXN_APP)
     public ResponseEntity validateMarketPlaceAppTxn(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId, @PathVariable("hash") String hash){
