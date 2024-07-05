@@ -53,5 +53,7 @@ public interface AppService {
 
     void updateSellerWalletAddress(String userAccountEmail, String sellerWalletAddress);
 
+    void updateHasDockerComposeFile(String appId, String appVersionId, boolean value);
+
     int validateMarketPlaceAppTxn(Jwt principal, String appId, String hash);
 }

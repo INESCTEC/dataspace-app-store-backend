@@ -41,6 +41,9 @@ public class AppVersion {
     @Column
     private String certificationStatus;
 
+    @Column
+    private boolean hasComposeFile;
+
     @OneToMany(mappedBy = "fkAppVersionId",cascade = CascadeType.ALL)
     private List<AppVersionImage> appVersionImageList;
 

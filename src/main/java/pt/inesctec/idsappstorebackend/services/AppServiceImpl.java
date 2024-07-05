@@ -528,6 +528,12 @@ public class AppServiceImpl implements AppService{
         this.appRepository.saveAll(userApps);
     }
 
+    public void updateHasDockerComposeFile(String appId, String appVersionId, boolean value){
+        AppVersion appVersion = this.appVersionRepository.findByAppVersionIdAndFkAppId(appVersionId,appId);
+        appVersion.setHasComposeFile(value);
+        this.appVersionRepository.save(appVersion);
+    }
+
     public int validateMarketPlaceAppTxn(Jwt principal, String appId, String hash){
         int reply = 404;
         App app = appRepository.findByAppId(appId);

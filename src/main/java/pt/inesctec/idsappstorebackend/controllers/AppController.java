@@ -39,6 +39,7 @@ public class AppController {
     private final FileStorageService fileStorageService;
     private final TSGConnectorService tsgConnectorService;
     private final YamlProcessorServiceImpl yamlProcessorService;
+    private final ComposeProcessorServiceImpl composeProcessorService;
     private final HarborServiceImpl harborService;
 
     @Value("${file.upload-dir}")
@@ -309,6 +310,26 @@ public class AppController {
 
         this.appService.updateOpenAPIURL(appId,yamlProcessorService.generateDeployOpenAPIFilePath(appId,appVersion));
 
+        return ResponseEntity.ok(new UploadFileResponseDTO(fileName, fileDownloadUri,file.getContentType(), file.getSize()));
+    }
+
+    @PostMapping(AppStorePaths.APP_VERSION_UPLOAD_COMPOSE)
+    public ResponseEntity<?> uploadAppVersionDockerCompose(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId,@PathVariable("appVersionId") String appVersion) {
+        //if(!file.getContentType().equals("application/x-yaml")){
+        //    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only application/x-yaml files are eligible.");
+        //}
+        if(file.getSize() > 10000){ // file size of 10 KB
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("File is too large. Limit is 10KB");
+        }
+        String fileName = composeProcessorService.generateFullComposeFilePath(appId,appVersion);
+        fileStorageService.storeFile(file,fileName);
+
+        String fileDownloadUri = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/downloadFile/")
+                .path(fileName)
+                .toUriString();
+
+        this.appService.updateHasDockerComposeFile(appId,appVersion,true);
         return ResponseEntity.ok(new UploadFileResponseDTO(fileName, fileDownloadUri,file.getContentType(), file.getSize()));
     }
 
