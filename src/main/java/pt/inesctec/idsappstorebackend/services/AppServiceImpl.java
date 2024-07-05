@@ -490,6 +490,7 @@ public class AppServiceImpl implements AppService{
                 AppVersionImageDTO imageDTO = new AppVersionImageDTO();
                 imageDTO.setComponentName(image.getComponentName());
                 imageDTO.setVersionImageId(image.getVersionImageId());
+                imageDTO.setRegistry_url(image.getRegistryImageURLName());
                 for(Artifact artifact : artifacts){
                     for(Tag tag : artifact.getTags()){
                         if(tag.containsName(image.getComponentVersion())){

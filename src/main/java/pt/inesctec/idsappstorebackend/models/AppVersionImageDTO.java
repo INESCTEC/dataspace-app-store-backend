@@ -15,6 +15,7 @@ public class AppVersionImageDTO {
     private String componentName;
     private String componentVersion;
     private Date pushDate;
+    private String registry_url;
 
     public AppVersionImageDTO() {
     }

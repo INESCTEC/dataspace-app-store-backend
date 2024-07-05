@@ -16,12 +16,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pt.inesctec.idsappstorebackend.entities.App;
-import pt.inesctec.idsappstorebackend.entities.AppVersion;
 import pt.inesctec.idsappstorebackend.exceptions.AppNotFoundException;
 import pt.inesctec.idsappstorebackend.exceptions.AuthException;
 import pt.inesctec.idsappstorebackend.models.*;
-import pt.inesctec.idsappstorebackend.models.harbor.Tag;
-import pt.inesctec.idsappstorebackend.models.tsgConnector.TSGCoreContainerYAMLFilePOJO;
+import pt.inesctec.idsappstorebackend.models.tsgConnector.TSGCoreContainerYAMLFilePOJO_3_2_8;
 import pt.inesctec.idsappstorebackend.services.*;
 import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
 import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
@@ -337,10 +335,10 @@ public class AppController {
     public ResponseEntity<Resource> tsgConfigGenerator(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId, @PathVariable("appVersionId") String appVersion) {
         Path fileStorageLocation = Paths.get(yamlFileServerDirPath);
         String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
-        TSGCoreContainerYAMLFilePOJO pojo = null;
+        TSGCoreContainerYAMLFilePOJO_3_2_8 pojo = null;
         Resource resource = null;
         try {
-            pojo = tsgConnectorService.createAppConnectorDeployConfiguration(appId,appVersion,userAccount);
+            pojo = tsgConnectorService.createAppConnectorDeployConfiguration_3_2_8(appId,appVersion,userAccount);
             String filePath = yamlProcessorService.processOutputFile(pojo,appId,appVersion);
             Path file = fileStorageLocation.resolve(filePath).normalize();
             resource = new UrlResource(file.toUri());
@@ -350,7 +348,7 @@ public class AppController {
             throw new RuntimeException(e);
         }
 
-        this.appService.updateDeployURL(appId,pojo.getContainerDeployURL());
+        //this.appService.updateDeployURL(appId,pojo.getContainerDeployURL());
 
         if(resource.exists() || resource.isReadable()){
             return ResponseEntity.ok().body(resource);
