@@ -300,20 +300,22 @@ public class AppServiceImpl implements AppService{
     public int deleteAppVersion(String appID, String version, String requesterUser) {
         App app = this.appRepository.findByAppId(appID);
         String appRegistryName = generateRegistryName(app.getName().toLowerCase());
-        HarborResponse artifactRemovalReply = null;
         if(!requesterUser.equals(app.getFkOwnerUserAccount())){
             return 403; //forbidden. Requester user does not own the app being deleted.
         }
-        {
-            try {
-                artifactRemovalReply = this.harborService.removeRepositoryArtifact(appRegistryName,appRegistryName+"-core",version);
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            } catch (InterruptedException e) {
-                throw new RuntimeException(e);
+
+        AppVersion appVersion = this.appVersionRepository.findByAppVersionIdAndFkAppId(version,appID);
+        int res = 200;
+        if(appVersion!=null){
+            for(AppVersionImage appVersionImage : appVersion.getAppVersionImageList()){
+               int aux = deleteAppVersionImage(app.getAppId(),appVersion.getAppVersionId(),appVersionImage.getVersionImageId(),requesterUser);
+               if(aux!=200)
+                   res = 400;
             }
+            this.appVersionRepository.deleteByAppVersion(appVersion.getAppVersionId());
         }
-        return Integer.parseInt(artifactRemovalReply.getCode());
+
+        return res;
 
     }
 
@@ -472,6 +474,7 @@ public class AppServiceImpl implements AppService{
         appVersionWithListDTO.setCertificationStatus(appVersion.getCertificationStatus());
         appVersionWithListDTO.setAppVersionName(appVersion.getVersion());
         appVersionWithListDTO.setRegistrationDate(appVersion.getRegistrationDate());
+        appVersionWithListDTO.setVersionComments(appVersion.getVersionComments());
 
         List<AppVersionImageDTO> appVersionImageDTOS = new ArrayList<>();
 
