@@ -10,4 +10,22 @@ public class Environment {
 
     public String getValue() { return value; }
     public void setValue(String value) { this.value = value; }
+
+    public Environment() {
+    }
+
+    public Environment(String name, String value) {
+        this.name = name;
+        this.value = value;
+    }
+
+    public Environment(Environment environment){
+        this.name= environment.getName();
+        this.value = environment.getValue();
+    }
+    public Environment clone(){
+        return new Environment(this);
+    }
+
+
 }

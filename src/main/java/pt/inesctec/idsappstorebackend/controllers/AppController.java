@@ -313,11 +313,11 @@ public class AppController {
         return ResponseEntity.ok(new UploadFileResponseDTO(fileName, fileDownloadUri,file.getContentType(), file.getSize()));
     }
 
-    @PostMapping(AppStorePaths.APP_VERSION_UPLOAD_COMPOSE)
+    @PostMapping(AppStorePaths.APP_VERSION_COMPOSE)
     public ResponseEntity<?> uploadAppVersionDockerCompose(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId,@PathVariable("appVersionId") String appVersion) {
-        //if(!file.getContentType().equals("application/x-yaml")){
-        //    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only application/x-yaml files are eligible.");
-        //}
+        if(!file.getContentType().equals("application/x-yaml")){
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only application/x-yaml files are eligible.");
+        }
         if(file.getSize() > 10000){ // file size of 10 KB
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("File is too large. Limit is 10KB");
         }
@@ -368,9 +368,6 @@ public class AppController {
         } catch (MalformedURLException e) {
             throw new RuntimeException(e);
         }
-
-        //this.appService.updateDeployURL(appId,pojo.getContainerDeployURL());
-
         if(resource.exists() || resource.isReadable()){
             return ResponseEntity.ok().body(resource);
         }
@@ -378,6 +375,25 @@ public class AppController {
             return ResponseEntity.notFound().build();
         }
     }
+
+    @GetMapping (AppStorePaths.APP_VERSION_COMPOSE)
+    public ResponseEntity<Resource> getAppVersionCompose(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId, @PathVariable("appVersionId") String appVersion) {
+        Resource resource = null;
+        Path fileStorageLocation = Paths.get(composeProcessorService.generateFullComposeFilePath(appId,appVersion));
+        try {
+            resource = fileStorageService.loadFileAsResource(fileStorageLocation.toString());
+        } catch (MalformedURLException e) {
+            resource = null;
+        }
+
+        if(resource!=null && (resource.exists() || resource.isReadable())){
+            return ResponseEntity.ok().body(resource);
+        }
+        else {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
 
     @PostMapping(AppStorePaths.APP_STAGG_TESTS)
     public void staggGeature(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId,@PathVariable("appVersionId") String appVersion) {

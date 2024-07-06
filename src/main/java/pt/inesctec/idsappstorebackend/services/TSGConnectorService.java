@@ -171,12 +171,12 @@ public class TSGConnectorService implements IDSService{
             List<Environment> environment = new ArrayList<>();
             Environment env = new Environment();
             env.setName("ENABLE_OCSP");
-            env.setValue("\"false\"");
-            environment.add(env);
+            env.setValue(""+false);
+            environment.add(new Environment(env));
 
             env.setName("ENABLE_CRL");
-            env.setValue("\"false\"");
-            environment.add(env);
+            env.setValue(""+false);
+            environment.add(new Environment(env));
             Environment[] envs = new Environment[environment.size()];
             environment.toArray(envs);
             coreContainer.setEnvironment(envs);
@@ -226,7 +226,7 @@ public class TSGConnectorService implements IDSService{
             Http_ http_ = new Http_();
             http_.setDataApp("http://{{ template \"tsg-connector.fullname\" . }}-openapi-data-app-http:8080/router");
             http_.setEndpoint("router");
-            http_.setParameters("\"&matchOnUriPrefix=true\"");
+            http_.setParameters("&matchOnUriPrefix=true");
             http_.setPolicyEnforcement(true);
             http_.setDelegatedPolicyNegotiation(true);
             routeIngress.addHttpToList(http_);

@@ -44,6 +44,11 @@ public class AppVersion {
     @Column
     private boolean hasComposeFile;
 
+    @Column
+    private boolean hasConnectroDeployYaml
+
+            ;
+
     @OneToMany(mappedBy = "fkAppVersionId",cascade = CascadeType.ALL)
     private List<AppVersionImage> appVersionImageList;
 
