@@ -193,7 +193,7 @@ public class KeycloakService implements IDPService {
         UsersResource usersResource = realmResource.users();
         List<UserRepresentation> userRepresentation = usersResource.searchByEmail(email,true);
 
-        if(userRepresentation!=null){
+        if(userRepresentation!=null && userRepresentation.size()==1){
             exists = true;
         }
         else{
