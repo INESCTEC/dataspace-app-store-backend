@@ -16,11 +16,13 @@ import org.springframework.core.io.Resource;
 import org.springframework.web.multipart.MultipartFile;
 import pt.inesctec.idsappstorebackend.config.FileStorageProperties;
 
+import java.net.MalformedURLException;
+
 public interface FileStorageService  {
 
     void FileStorageService(FileStorageProperties fileStorageProperties);
 
     void storeFile(MultipartFile file,String fileName);
 
-    Resource loadFileAsResource(String fileName);
+    Resource loadFileAsResource(String fileName) throws MalformedURLException;
 }
