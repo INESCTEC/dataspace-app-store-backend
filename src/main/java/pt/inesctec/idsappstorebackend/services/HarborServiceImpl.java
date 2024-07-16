@@ -242,7 +242,7 @@ public class HarborServiceImpl implements HarborService{
     }
 
     public List<User> getUsers() throws IOException, HarborClientException {
-        String url = registryServer + registryVersion + "users";
+        String url = registryServer + registryVersion + "/users";
         Request request = new Request.Builder().url(url).get()
                 .header("Authorization","Basic "+ Base64.getEncoder().encodeToString((registryAuthUsername+":"+registryAuthPassword).getBytes(UTF_8)))
                 .build();
@@ -361,6 +361,26 @@ public class HarborServiceImpl implements HarborService{
         result.setMessage(res);
 
         return result;
+    }
+
+    public boolean userExistsInHarbor(String userAccount){
+        boolean ret = false;
+        try {
+            List<User> users = getUsers();
+
+            if(users!=null){
+                for (User user : users){
+                    if(user.getEmail().equals(userAccount))
+                        ret = true;
+                }
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        } catch (HarborClientException e) {
+            throw new RuntimeException(e);
+        }
+
+        return ret;
     }
 
 }

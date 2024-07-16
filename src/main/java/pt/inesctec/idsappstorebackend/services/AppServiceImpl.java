@@ -77,47 +77,51 @@ public class AppServiceImpl implements AppService{
 
     @Override
     public int createApp(AppCreateOrEditDTO appDTO, String userAccountEmail, String appStoreId) {
-        App appInRepo = this.appRepository.findByName(appDTO.getName().toLowerCase());
         UserAccount userAccount = userRepository.findByEmail(userAccountEmail);
-        if(appInRepo!=null)
-            return 302; //found
-        else {
-            //create resources in Harbor
-            String registryAppName = generateRegistryName(appDTO.getName().toLowerCase());
-            try {
-                harborService.createProject(registryAppName);
-                harborService.addMemberToProject(registryAppName,userAccountEmail, HarborServiceImpl.PROJECT_ADMIN);
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            } catch (InterruptedException e) {
-                throw new RuntimeException(e);
-            }
+        if(this.harborService.userExistsInHarbor(userAccountEmail)){
+            App appInRepo = this.appRepository.findByName(appDTO.getName().toLowerCase());
+            if(appInRepo!=null)
+                return 302; //found
+            else {
+                //create resources in Harbor
+                String registryAppName = generateRegistryName(appDTO.getName().toLowerCase());
+                try {
+                    harborService.createProject(registryAppName);
+                    harborService.addMemberToProject(registryAppName,userAccountEmail, HarborServiceImpl.PROJECT_ADMIN);
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
 
-            App app = new App();
-            app.setActive(true);
-            app.setVisible(false);
-            app.setDescription(appDTO.getDescription());
-            app.setRegistrationDate(Timestamp.from(Instant.now()));
-            app.setName(appDTO.getName());
-            app.setProvider(appDTO.getProvider());
-            app.setBuiltForConnector(appDTO.getBuiltForConnector());
-            app.setConnectorVersion(appDTO.getConnectorVersion());
-            app.setOpenAPIURL(appDTO.getOpenAPIURL());
-            app.setDeployURL(appDTO.getDeployURL());
-            app.setDockerRunCmd(appDTO.getDockerRunCmd());
-            app.setFkOwnerUserAccount(userAccountEmail);
-            app.setFkAppStoreId(appStoreId);
-            app.setCertificationStatus(CertificationLevels.CERTIFIED);
-            app.setType(appDTO.getType());
-            app.setPrice(appDTO.getPrice());
-            app.setRegistryBaseURL(harborService.getRegistryServerNoProtocol() + "/" + registryAppName);
-            if(userAccount!=null){
-                app.setSellerWallet(userAccount.getSellerWallet());
-            }
-            this.appRepository.save(app);
+                App app = new App();
+                app.setActive(true);
+                app.setVisible(false);
+                app.setDescription(appDTO.getDescription());
+                app.setRegistrationDate(Timestamp.from(Instant.now()));
+                app.setName(appDTO.getName());
+                app.setProvider(appDTO.getProvider());
+                app.setBuiltForConnector(appDTO.getBuiltForConnector());
+                app.setConnectorVersion(appDTO.getConnectorVersion());
+                app.setOpenAPIURL(appDTO.getOpenAPIURL());
+                app.setDeployURL(appDTO.getDeployURL());
+                app.setDockerRunCmd(appDTO.getDockerRunCmd());
+                app.setFkOwnerUserAccount(userAccountEmail);
+                app.setFkAppStoreId(appStoreId);
+                app.setCertificationStatus(CertificationLevels.CERTIFIED);
+                app.setType(appDTO.getType());
+                app.setPrice(appDTO.getPrice());
+                app.setRegistryBaseURL(harborService.getRegistryServerNoProtocol() + "/" + registryAppName);
+                if(userAccount!=null){
+                    app.setSellerWallet(userAccount.getSellerWallet());
+                }
+                this.appRepository.save(app);
 
-            return 200; // created
+                return 200; // created
+            }
         }
+        //the user does not exist in harbor and its needed.
+        else return 404;
     }
 
     @Override
