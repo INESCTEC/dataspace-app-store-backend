@@ -35,4 +35,6 @@ public interface IDPService {
 
     public boolean clientExists(String email);
 
+    public boolean isUserAdmin(String email);
+
 }

@@ -64,6 +64,10 @@ public class AppController {
         if(reply==302){
             return ResponseEntity.status(HttpStatus.FOUND).body("Corresponding app and version already exist.");
         }
+        if(reply==404){
+            return ResponseEntity.status(HttpStatus.FOUND).body("The App could not be created. Please login first in the Registry.");
+        }
+
         else{
            return ResponseEntity.badRequest().body("It was not possible to create app "+appDTO.getName()+ " from: "+userAccount);
         }
