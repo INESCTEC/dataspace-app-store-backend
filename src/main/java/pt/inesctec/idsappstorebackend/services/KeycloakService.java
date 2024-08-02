@@ -202,6 +202,21 @@ public class KeycloakService implements IDPService {
         return exists;
     }
 
+    @Override
+    public boolean isUserAdmin(String email) {
+        boolean admin = false;
+        try {
+            List<String> roles = getUserRoles(email);
+            if(roles.contains("admin")){
+                admin = true;
+            }
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+
+        return admin;
+    }
+
     public boolean validateClient(String clientId, String token, boolean restricted) {
         try (Keycloak appStoreKeycloak = KeycloakBuilder.builder()
                 .serverUrl(authServerUrl)

@@ -233,12 +233,13 @@ public class HarborServiceImpl implements HarborService{
                 .build();
         Response response = okhttpClient.newCall(request).execute();
         LOG.debug(String.format(REQUEST_RESPONSE_INFO, request, response));
-        if (response.code() != 200) {
-            throw new HarborClientException(String.valueOf(response.code()), response.message());
+        if (response.code() == 200) {
+            return mapper.readValue(response.body().string(), new TypeReference<List<Artifact>>() {});
         }
-        return mapper.readValue(response.body().string(), new TypeReference<List<Artifact>>() {
-        });
-
+        else{
+            List<Artifact> artifacts = new ArrayList<>();
+            return artifacts;
+        }
     }
 
     public List<User> getUsers() throws IOException, HarborClientException {

@@ -129,8 +129,9 @@ public class AppServiceImpl implements AppService{
         App appInRepo = this.appRepository.findByAppId(appId);
         String registryAppName = generateRegistryName(appInRepo.getName().toLowerCase());
         if(!requesterUser.equals(appInRepo.getFkOwnerUserAccount()))
-            return 403; // forbidden. Requester user does not own app.
-
+            if(!idp.isUserAdmin(requesterUser)){
+                return 403; // forbidden. Requester user does not own app.
+            }
         if(appDTO.getName()!=null && !appDTO.getName().isEmpty())
             appInRepo.setName(appDTO.getName());
         if(appDTO.getBuiltForConnector()!=null && !appDTO.getBuiltForConnector().isEmpty())
@@ -167,7 +168,9 @@ public class AppServiceImpl implements AppService{
         App appInRepo = this.appRepository.findByAppId(appID);
         //check if user is owner of the app
         if(!requesterUser.equals(appInRepo.getFkOwnerUserAccount()))
-            return ""+403; //forbiden. the requester user does not own this app.
+            if(!idp.isUserAdmin(requesterUser)){
+                return ""+403; // forbidden. Requester user does not own app.
+            }
         if(appInRepo==null)
             return ""+404; //found
         if(searchVersionInAppVersionList(appInRepo.getAppVersionList(),appVersionDTO.getVersion())==302)
@@ -179,7 +182,7 @@ public class AppServiceImpl implements AppService{
             appVersion.setCertificationStatus(appVersionDTO.getCertificationStatus());
             appVersion.setFkAppId(appID);
             appInRepo.addAppVersion(appVersion);
-            appInRepo.setCertificationStatus(CertificationLevels.NOT_CERTIFIED);
+            appInRepo.setCertificationStatus(CertificationLevels.CERTIFIED);
             this.appRepository.save(appInRepo);
 
             appInRepo = this.appRepository.findByAppId(appID);
@@ -194,7 +197,9 @@ public class AppServiceImpl implements AppService{
         App appInRepo = this.appRepository.findByAppId(appId);
         //check if user is owner of the app
         if(!requesterUser.equals(appInRepo.getFkOwnerUserAccount()))
-            return 403; //forbiden. the requester user does not own this app.
+            if(!idp.isUserAdmin(requesterUser)){
+                return 403; // forbidden. Requester user does not own app.
+            }
         if(appInRepo==null)
             return 404; //found
         if(searchAppVersionImageFromAppList(appInRepo,appVersionId,appVersionImageDTO.getComponentName(),appVersionImageDTO.getComponentVersion())==302)
@@ -223,7 +228,9 @@ public class AppServiceImpl implements AppService{
         AppVersion appVersionInRepo = this.appVersionRepository.findByAppVersionIdAndFkAppId(appVersionId,appID);
         //check if user is owner of the app
         if(!requesterUser.equals(appInRepo.getFkOwnerUserAccount()))
-            return 403; //forbiden. the requester user does not own this app.
+            if(!idp.isUserAdmin(requesterUser)){
+                return 403; // forbidden. Requester user does not own app.
+            }
         if(appInRepo==null)
             return 404; //found
         if(appVersionInRepo.getVersion()!=null && !appVersionDTO.getVersion().isEmpty()){
@@ -245,7 +252,9 @@ public class AppServiceImpl implements AppService{
         App appInRepo = this.appRepository.findByAppId(appID);
         //check if user is owner of the app
         if(!requesterUser.equals(appInRepo.getFkOwnerUserAccount()))
-            return 403; //forbiden. the requester user does not own this app.
+            if(!idp.isUserAdmin(requesterUser)){
+                return 403; // forbidden. Requester user does not own app.
+            }
         if(appInRepo==null)
             return 404; //found
         appInRepo.setVisible(visible);
@@ -261,7 +270,9 @@ public class AppServiceImpl implements AppService{
         App app = this.appRepository.findByAppId(appID);
 
         if(!requesterUser.equals(app.getFkOwnerUserAccount())){
-            return 403; //forbiden. Requester user does not own the app being deleted.
+            if(!idp.isUserAdmin(requesterUser)){
+                return 403; // forbidden. Requester user does not own app.
+            }
         }
 
         List<HarborResponse> repositoryRemovalReplyList = new ArrayList<>();
@@ -305,7 +316,9 @@ public class AppServiceImpl implements AppService{
         App app = this.appRepository.findByAppId(appID);
         String appRegistryName = generateRegistryName(app.getName().toLowerCase());
         if(!requesterUser.equals(app.getFkOwnerUserAccount())){
-            return 403; //forbidden. Requester user does not own the app being deleted.
+            if(!idp.isUserAdmin(requesterUser)){
+                return 403; // forbidden. Requester user does not own app.
+            }
         }
 
         AppVersion appVersion = this.appVersionRepository.findByAppVersionIdAndFkAppId(version,appID);
@@ -330,7 +343,9 @@ public class AppServiceImpl implements AppService{
         String appRegistryName = generateRegistryName(app.getName().toLowerCase());
         HarborResponse artifactRemovalReply = null;
         if(!requesterUser.equals(app.getFkOwnerUserAccount())){
-            return 403; //forbidden. Requester user does not own the app being deleted.
+            if(!idp.isUserAdmin(requesterUser)){
+                return 403; // forbidden. Requester user does not own app.
+            }
         }
         {
             try {
