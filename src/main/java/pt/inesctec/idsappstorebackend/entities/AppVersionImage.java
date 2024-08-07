@@ -30,6 +30,9 @@ public class AppVersionImage {
     @Column
     private String componentName;
     @Column
+    //docker or exe
+    private String imageType;
+    @Column
     private String componentVersion;
     @Column
     private String registryImageURLName;

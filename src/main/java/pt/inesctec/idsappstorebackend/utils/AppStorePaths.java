@@ -31,6 +31,8 @@ public final class AppStorePaths {
     public static final String APP_VERSION_IMAGE_PATH_ID = APP_VERSION_PATH_ID + "/image";
     public static final String APP_VERSION_COMPOSE = APP_VERSION_PATH_ID+ "/compose";
     public static final String APP_YAML_UPLOAD_PATH_URL = APP_VERSION_PATH_ID + "/openapi";
+    public static final String APP_EXE_UPLOAD_PATH = APP_VERSION_PATH_ID + "/executable";
+    public static final String APP_EXE_UPLOAD_PATH_URL = APP_VERSION_PATH_ID + "/executable/{appVersionImageId}";
     public static final String APP_VALUES_YAML_UPLOAD_PATH_URL = APP_VERSION_PATH_ID + "/values";
     public static final String APP_VERSION_INFO = APP_VERSION_PATH_ID + "/images";
     public static final String APP_VERSION_IMAGE_PATH_URL = APP_VERSION_PATH_ID + "/images/{imageId}";

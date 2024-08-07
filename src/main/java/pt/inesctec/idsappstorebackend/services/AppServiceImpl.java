@@ -210,6 +210,7 @@ public class AppServiceImpl implements AppService{
             image.setComponentName(appVersionImageDTO.getComponentName());
             image.setComponentVersion(appVersionImageDTO.getComponentVersion());
             image.setRegistryImageURLName(appInRepo.getRegistryBaseURL()+"/"+appVersionImageDTO.getComponentName()+":"+appVersionImageDTO.getComponentVersion());
+            image.setImageType("docker");
 
             for(AppVersion version : appInRepo.getAppVersionList()){
                 if(version.getAppVersionId().equals(appVersionId)){
@@ -481,7 +482,8 @@ public class AppServiceImpl implements AppService{
 
     public AppVersionWithListDTO getappVersionTags(String appId,String appVersionId){
         App app = this.appRepository.findByAppId(appId);
-        String appRegistryName = generateRegistryName(app.getName().toLowerCase());
+        //String appRegistryName = generateRegistryName(app.getName().toLowerCase());
+        String appRegistryName = app.getRegistryBaseURL().split("registry.haslab-dataspace.pt/")[1];
         AppVersion appVersion = this.appVersionRepository.findByAppVersionIdAndFkAppId(appVersionId,appId);
 
         List<AppVersion> appVersionList = app.getAppVersionList();
@@ -505,11 +507,12 @@ public class AppServiceImpl implements AppService{
             } catch (HarborClientException e) {
                 throw new RuntimeException(e);
             }
-            if(artifacts!=null){
+            if(artifacts!=null && artifacts.size()>0){
                 AppVersionImageDTO imageDTO = new AppVersionImageDTO();
                 imageDTO.setComponentName(image.getComponentName());
                 imageDTO.setVersionImageId(image.getVersionImageId());
                 imageDTO.setRegistry_url(image.getRegistryImageURLName());
+                imageDTO.setImageType("docker");
                 for(Artifact artifact : artifacts){
                     for(Tag tag : artifact.getTags()){
                         if(tag.containsName(image.getComponentVersion())){
@@ -518,6 +521,15 @@ public class AppServiceImpl implements AppService{
                         }
                     }
                 }
+                appVersionImageDTOS.add(imageDTO);
+            }
+            if((artifacts==null || artifacts.size()==0) && image.getImageType().equals("exe")){
+                AppVersionImageDTO imageDTO = new AppVersionImageDTO();
+                imageDTO.setComponentName(image.getComponentName());
+                imageDTO.setVersionImageId(image.getVersionImageId());
+                imageDTO.setRegistry_url(image.getRegistryImageURLName());
+                imageDTO.setImageType("exe");
+                imageDTO.setComponentVersion(image.getComponentVersion());
                 appVersionImageDTOS.add(imageDTO);
             }
         }

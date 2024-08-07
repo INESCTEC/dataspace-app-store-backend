@@ -16,10 +16,12 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pt.inesctec.idsappstorebackend.entities.App;
+import pt.inesctec.idsappstorebackend.entities.AppVersionImage;
 import pt.inesctec.idsappstorebackend.exceptions.AppNotFoundException;
 import pt.inesctec.idsappstorebackend.exceptions.AuthException;
 import pt.inesctec.idsappstorebackend.models.*;
 import pt.inesctec.idsappstorebackend.models.tsgConnector.TSGCoreContainerYAMLFilePOJO_3_2_8;
+import pt.inesctec.idsappstorebackend.repositories.AppVersionImageRepository;
 import pt.inesctec.idsappstorebackend.services.*;
 import pt.inesctec.idsappstorebackend.utils.AppStorePaths;
 import pt.inesctec.idsappstorebackend.utils.ResponseMessage;
@@ -40,7 +42,9 @@ public class AppController {
     private final TSGConnectorService tsgConnectorService;
     private final YamlProcessorServiceImpl yamlProcessorService;
     private final ComposeProcessorServiceImpl composeProcessorService;
+    private final ExecutableImageProcessorServiceImpl executableImageProcessorService;
     private final HarborServiceImpl harborService;
+    private final AppVersionImageRepository appVersionImageRepository;
 
     @Value("${file.upload-dir}")
     private String yamlFileServerDirPath;
@@ -317,6 +321,31 @@ public class AppController {
         return ResponseEntity.ok(new UploadFileResponseDTO(fileName, fileDownloadUri,file.getContentType(), file.getSize()));
     }
 
+    @PostMapping(AppStorePaths.APP_EXE_UPLOAD_PATH)
+    public ResponseEntity<?> uploadExecutableImageFile(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId,@PathVariable("appVersionId") String appVersion, @RequestHeader("componentName") String componentName,@RequestHeader("componentVersion") String componentVersion) {
+        if(!file.getContentType().equals("application/x-msdownload")){
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only application/x-msdownload files are eligible.");
+        }
+        if(file.getSize() > 200000000){ // file size of 10 KB
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("File is too large. Limit is 10KB");
+        }
+        AppVersionImage appVersionImage = this.appVersionImageRepository.findByComponentNameAndComponentVersion(componentName,componentVersion);
+        String appVersionImageId = appVersionImage.getVersionImageId();
+        String fileName = executableImageProcessorService.generateFullExecutableFilePath(appId,appVersion,appVersionImageId);
+        fileStorageService.storeFile(file,fileName);
+
+        String fileDownloadUri = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/downloadFile/")
+                .path(fileName)
+                .toUriString();
+
+        appVersionImage.setImageType("exe");
+        appVersionImage.setRegistryImageURLName(fileName);
+        this.appVersionImageRepository.save(appVersionImage);
+
+        return ResponseEntity.ok(new UploadFileResponseDTO(fileName, fileDownloadUri,file.getContentType(), file.getSize()));
+    }
+
     @PostMapping(AppStorePaths.APP_VERSION_COMPOSE)
     public ResponseEntity<?> uploadAppVersionDockerCompose(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId,@PathVariable("appVersionId") String appVersion) {
         if(!file.getContentType().equals("application/x-yaml")){
@@ -384,6 +413,24 @@ public class AppController {
     public ResponseEntity<Resource> getAppVersionCompose(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId, @PathVariable("appVersionId") String appVersion) {
         Resource resource = null;
         Path fileStorageLocation = Paths.get(composeProcessorService.generateFullComposeFilePath(appId,appVersion));
+        try {
+            resource = fileStorageService.loadFileAsResource(fileStorageLocation.toString());
+        } catch (MalformedURLException e) {
+            resource = null;
+        }
+
+        if(resource!=null && (resource.exists() || resource.isReadable())){
+            return ResponseEntity.ok().body(resource);
+        }
+        else {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    @GetMapping (AppStorePaths.APP_EXE_UPLOAD_PATH_URL)
+    public ResponseEntity<Resource> getAppVersionImageExecutable(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal, @PathVariable("appId") String appId, @PathVariable("appVersionId") String appVersion, @PathVariable("appVersionImageId") String appVersionImageId) {
+        Resource resource = null;
+        Path fileStorageLocation = Paths.get(executableImageProcessorService.generateFullExecutableFilePath(appId,appVersion,appVersionImageId));
         try {
             resource = fileStorageService.loadFileAsResource(fileStorageLocation.toString());
         } catch (MalformedURLException e) {

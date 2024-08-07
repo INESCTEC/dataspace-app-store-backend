@@ -14,7 +14,7 @@ public class Scheduler {
     // Runs every 24 hours
     @Scheduled(fixedRate = 86400000)
     public void run() {
-        userService.deleteUnusedAccounts();
-        userService.deletePermanently();
+        //userService.deleteUnusedAccounts();
+        //userService.deletePermanently();
     }
 }

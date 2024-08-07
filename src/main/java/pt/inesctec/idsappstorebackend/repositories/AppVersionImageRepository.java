@@ -18,4 +18,6 @@ public interface AppVersionImageRepository extends JpaRepository<AppVersionImage
     void deleteByAppVersionImageId(@Param("appVersionImageId") String appVersionImageId);
 
     AppVersionImage findByVersionImageId(String versionImageId);
+
+    AppVersionImage findByComponentNameAndComponentVersion(String componentName,String componentVersion);
 }
