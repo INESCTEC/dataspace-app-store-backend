@@ -323,27 +323,29 @@ public class AppController {
 
     @PostMapping(AppStorePaths.APP_EXE_UPLOAD_PATH)
     public ResponseEntity<?> uploadExecutableImageFile(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId,@PathVariable("appVersionId") String appVersion, @RequestHeader("componentName") String componentName,@RequestHeader("componentVersion") String componentVersion) {
-        if(!file.getContentType().equals("application/x-msdownload")){
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only application/x-msdownload files are eligible.");
+        if(file.getContentType().equals("application/x-msdownload") || file.getContentType().equals("application/octet-stream")) {
+            if (file.getSize() > 300000000) { // file size of  300 MB
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("File is too large. Limit is 300MB");
+            }
+            AppVersionImage appVersionImage = this.appVersionImageRepository.findByComponentNameAndComponentVersion(componentName, componentVersion);
+            String appVersionImageId = appVersionImage.getVersionImageId();
+            String fileName = executableImageProcessorService.generateFullExecutableFilePath(appId, appVersion, appVersionImageId);
+            fileStorageService.storeFile(file, fileName);
+
+            String fileDownloadUri = ServletUriComponentsBuilder.fromCurrentContextPath()
+                    .path("/downloadFile/")
+                    .path(fileName)
+                    .toUriString();
+
+            appVersionImage.setImageType("exe");
+            appVersionImage.setRegistryImageURLName(fileName);
+            this.appVersionImageRepository.save(appVersionImage);
+
+            return ResponseEntity.ok(new UploadFileResponseDTO(fileName, fileDownloadUri, file.getContentType(), file.getSize()));
         }
-        if(file.getSize() > 200000000){ // file size of 10 KB
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("File is too large. Limit is 10KB");
+        else{
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only application/x-msdownload and application/octet-stream files are eligible.");
         }
-        AppVersionImage appVersionImage = this.appVersionImageRepository.findByComponentNameAndComponentVersion(componentName,componentVersion);
-        String appVersionImageId = appVersionImage.getVersionImageId();
-        String fileName = executableImageProcessorService.generateFullExecutableFilePath(appId,appVersion,appVersionImageId);
-        fileStorageService.storeFile(file,fileName);
-
-        String fileDownloadUri = ServletUriComponentsBuilder.fromCurrentContextPath()
-                .path("/downloadFile/")
-                .path(fileName)
-                .toUriString();
-
-        appVersionImage.setImageType("exe");
-        appVersionImage.setRegistryImageURLName(fileName);
-        this.appVersionImageRepository.save(appVersionImage);
-
-        return ResponseEntity.ok(new UploadFileResponseDTO(fileName, fileDownloadUri,file.getContentType(), file.getSize()));
     }
 
     @PostMapping(AppStorePaths.APP_VERSION_COMPOSE)
