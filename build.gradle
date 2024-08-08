@@ -6,7 +6,7 @@ plugins {
 }
 
 group = 'pt.inesctec'
-version = '1.1.1'
+version = '1.1.4'
 
 java {
 	sourceCompatibility = '17'
