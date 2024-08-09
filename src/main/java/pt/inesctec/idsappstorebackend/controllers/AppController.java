@@ -302,11 +302,11 @@ public class AppController {
 
     @PostMapping(AppStorePaths.APP_YAML_UPLOAD_PATH_URL)
     public ResponseEntity<?> uploadFileOpenApiFile(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId,@PathVariable("appVersionId") String appVersion) {
-        if(!file.getContentType().equals("application/x-yaml")){
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only application/x-yaml files are eligible.");
-        }
-        if(file.getSize() > 10000){ // file size of 10 KB
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("File is too large. Limit is 10KB");
+        //if(!file.getContentType().equals("application/x-yaml")){
+        //    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only application/x-yaml files are eligible.");
+        //}
+        if(file.getSize() > 100000000){ // file size of 100MB
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("File is too large. Limit is 100MB");
         }
         String fileName = yamlProcessorService.generateFullOpenAPIFilePath(appId,appVersion);
         fileStorageService.storeFile(file,fileName);
@@ -323,7 +323,7 @@ public class AppController {
 
     @PostMapping(AppStorePaths.APP_EXE_UPLOAD_PATH)
     public ResponseEntity<?> uploadExecutableImageFile(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId,@PathVariable("appVersionId") String appVersion, @RequestHeader("componentName") String componentName,@RequestHeader("componentVersion") String componentVersion) {
-        if(file.getContentType().equals("application/x-msdownload") || file.getContentType().equals("application/octet-stream")) {
+        //if(file.getContentType().equals("application/x-msdownload") || file.getContentType().equals("application/octet-stream")) {
             if (file.getSize() > 300000000) { // file size of  300 MB
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("File is too large. Limit is 300MB");
             }
@@ -342,10 +342,10 @@ public class AppController {
             this.appVersionImageRepository.save(appVersionImage);
 
             return ResponseEntity.ok(new UploadFileResponseDTO(fileName, fileDownloadUri, file.getContentType(), file.getSize()));
-        }
-        else{
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only application/x-msdownload and application/octet-stream files are eligible.");
-        }
+        //}
+        //else{
+        //    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only application/x-msdownload and application/octet-stream files are eligible.");
+        //}
     }
 
     @PostMapping(AppStorePaths.APP_VERSION_COMPOSE)
@@ -353,8 +353,8 @@ public class AppController {
         if(!file.getContentType().equals("application/x-yaml")){
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only application/x-yaml files are eligible.");
         }
-        if(file.getSize() > 10000){ // file size of 10 KB
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("File is too large. Limit is 10KB");
+        if(file.getSize() > 100000000){ // file size of 100 MB
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("File is too large. Limit is 100MB");
         }
         String fileName = composeProcessorService.generateFullComposeFilePath(appId,appVersion);
         fileStorageService.storeFile(file,fileName);
@@ -374,8 +374,8 @@ public class AppController {
         if(!file.getContentType().equals("application/x-yaml")){
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only application/x-yaml files are eligible.");
         }
-        if(file.getSize() > 10000){ // file size of 10 KB
-             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("File is too large. Limit is 10KB");
+        if(file.getSize() > 100000000){ // file size of 100MB
+             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("File is too large. Limit is 100MB");
         }
 
         String fileName = yamlProcessorService.generateFullTSGConfValuesPath(appId,appVersion);
