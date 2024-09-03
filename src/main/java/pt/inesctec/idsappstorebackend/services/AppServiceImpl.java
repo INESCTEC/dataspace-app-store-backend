@@ -399,10 +399,13 @@ public class AppServiceImpl implements AppService{
     }
 
     public String generateRegistryName(String appName){
-        //remove all white space with dashes and limite max lenght to 20 chars if longer than that.
+        //remove all white space with dashes and limite max lenght to 30 chars if longer than that.
         String validatedName = appName.replaceAll("\\s+","-");
         if(validatedName.length()>30)
             validatedName=validatedName.substring(0,30);
+        if(validatedName.charAt(validatedName.length()-1)=='-'){
+            validatedName=validatedName.substring(0,validatedName.length()-1);
+        }
         return validatedName;
     }
 
