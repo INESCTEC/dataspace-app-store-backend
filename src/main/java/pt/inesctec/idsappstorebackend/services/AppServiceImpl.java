@@ -157,9 +157,18 @@ public class AppServiceImpl implements AppService{
             appInRepo.setReadme(appDTO.getReadme());
 
         appInRepo.setBillable((appDTO.isBillable()));
-        harborService.updateProjectVisibility(registryAppName,!appDTO.isBillable());
 
         appRepository.save(appInRepo);
+
+            try {
+                harborService.updateProjectVisibility(registryAppName,!appDTO.isBillable());
+            } catch (HarborClientException e) {
+                return 206;
+            } catch (IOException e) {
+
+                throw new RuntimeException(e);
+            }
+
         return 202;
     }
 

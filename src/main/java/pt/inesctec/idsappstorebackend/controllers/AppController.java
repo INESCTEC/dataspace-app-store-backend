@@ -84,6 +84,9 @@ public class AppController {
         if(reply==202){
             return ResponseEntity.accepted().build();
         }
+        if(reply==206){
+            return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT).body("Updating project visibility in the image repo was not possible.");
+        }
         if(reply==403){
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You do not own the app to which you are trying to create an app version.");
         }
