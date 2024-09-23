@@ -97,8 +97,10 @@ public class AppController {
 
 
     @GetMapping(AppStorePaths.APP_PATH_ID)
-    public ResponseEntity<App> getApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId) throws AuthException{
-        String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
+    //public ResponseEntity<App> getApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId) throws AuthException{
+    public ResponseEntity<App> getApp(@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId) throws AuthException{
+        //String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
+        String userAccount = "no control";
         App app = this.appService.getApp(appId);
         ResponseEntity<App> ret = null;
 
