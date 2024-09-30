@@ -238,7 +238,7 @@ public class HarborServiceImpl implements HarborService{
     }
 
     public List<User> getUsers() throws IOException, HarborClientException {
-        String url = registryServer + registryVersion + "/users";
+        String url = registryServer + registryVersion + "/users?page_size=50";
         Request request = new Request.Builder().url(url).get()
                 .header("Authorization","Basic "+ Base64.getEncoder().encodeToString((registryAuthUsername+":"+registryAuthPassword).getBytes(UTF_8)))
                 .build();
