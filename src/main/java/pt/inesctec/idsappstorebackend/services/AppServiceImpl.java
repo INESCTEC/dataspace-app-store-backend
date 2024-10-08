@@ -157,9 +157,18 @@ public class AppServiceImpl implements AppService{
             appInRepo.setReadme(appDTO.getReadme());
 
         appInRepo.setBillable((appDTO.isBillable()));
-        harborService.updateProjectVisibility(registryAppName,!appDTO.isBillable());
 
         appRepository.save(appInRepo);
+
+            try {
+                harborService.updateProjectVisibility(registryAppName,!appDTO.isBillable());
+            } catch (HarborClientException e) {
+                return 206;
+            } catch (IOException e) {
+
+                throw new RuntimeException(e);
+            }
+
         return 202;
     }
 
@@ -399,10 +408,13 @@ public class AppServiceImpl implements AppService{
     }
 
     public String generateRegistryName(String appName){
-        //remove all white space with dashes and limite max lenght to 20 chars if longer than that.
+        //remove all white space with dashes and limite max lenght to 30 chars if longer than that.
         String validatedName = appName.replaceAll("\\s+","-");
         if(validatedName.length()>30)
             validatedName=validatedName.substring(0,30);
+        if(validatedName.charAt(validatedName.length()-1)=='-'){
+            validatedName=validatedName.substring(0,validatedName.length()-1);
+        }
         return validatedName;
     }
 
@@ -514,12 +526,15 @@ public class AppServiceImpl implements AppService{
                 imageDTO.setRegistry_url(image.getRegistryImageURLName());
                 imageDTO.setImageType("docker");
                 for(Artifact artifact : artifacts){
-                    for(Tag tag : artifact.getTags()){
-                        if(tag.containsName(image.getComponentVersion())){
-                            imageDTO.setComponentVersion(image.getComponentVersion());
-                            imageDTO.setPushDate(tag.getPush_time());
+                    if(artifact!=null && artifact.getTags()!=null){
+                        for(Tag tag : artifact.getTags()){
+                            if(tag.containsName(image.getComponentVersion())){
+                                imageDTO.setComponentVersion(image.getComponentVersion());
+                                imageDTO.setPushDate(tag.getPush_time());
+                            }
                         }
                     }
+
                 }
                 appVersionImageDTOS.add(imageDTO);
             }

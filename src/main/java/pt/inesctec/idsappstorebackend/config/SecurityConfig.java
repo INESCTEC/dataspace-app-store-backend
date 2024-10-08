@@ -5,6 +5,7 @@ package pt.inesctec.idsappstorebackend.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -38,6 +39,7 @@ public class SecurityConfig {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(authorizeRequests -> authorizeRequests
+                        .requestMatchers(mvcMatcherBuilder.pattern(HttpMethod.GET,BASE_PATH+"/store/78ed171b-ad2f-4f2d-9f93-38b47bf7936f/app/**")).permitAll()
                         .requestMatchers(mvcMatcherBuilder.pattern(BASE_PATH + "/api-docs/**")).permitAll()
                         .requestMatchers(mvcMatcherBuilder.pattern(BASE_PATH + "/swagger-ui/**")).permitAll()
                         .requestMatchers(mvcMatcherBuilder.pattern(BASE_PATH + "/users/forgot-password")).permitAll()

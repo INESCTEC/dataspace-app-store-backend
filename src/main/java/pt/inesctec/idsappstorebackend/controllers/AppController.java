@@ -84,6 +84,9 @@ public class AppController {
         if(reply==202){
             return ResponseEntity.accepted().build();
         }
+        if(reply==206){
+            return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT).body("Updating project visibility in the image repo was not possible.");
+        }
         if(reply==403){
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You do not own the app to which you are trying to create an app version.");
         }
@@ -94,8 +97,10 @@ public class AppController {
 
 
     @GetMapping(AppStorePaths.APP_PATH_ID)
-    public ResponseEntity<App> getApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId) throws AuthException{
-        String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
+    //public ResponseEntity<App> getApp(@Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "JWT token for authentication", required = true) @RequestHeader("Authorization") String jwt, @AuthenticationPrincipal Jwt principal,@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId) throws AuthException{
+    public ResponseEntity<App> getApp(@PathVariable("appStoreId") String appStoreId, @PathVariable("appId") String appId) throws AuthException{
+        //String userAccount = idp.getUserEmailByAuthenticationPrincipal(principal);
+        String userAccount = "no control";
         App app = this.appService.getApp(appId);
         ResponseEntity<App> ret = null;
 

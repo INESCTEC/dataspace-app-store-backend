@@ -97,8 +97,7 @@ public class HarborServiceImpl implements HarborService{
         return result;
     }
 
-    public void updateProjectVisibility(String projectName,boolean visibility){
-        try {
+    public void updateProjectVisibility(String projectName,boolean visibility) throws HarborClientException, IOException {
             Project project = this.getProjects(projectName,"false");
             if(project!=null){
                 project.setPublic(true);
@@ -116,11 +115,7 @@ public class HarborServiceImpl implements HarborService{
                 Response response = okhttpClient.newCall(request).execute();
                 LOG.debug(String.format(REQUEST_RESPONSE_INFO, request, response));
             }
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        } catch (HarborClientException e) {
-            throw new RuntimeException(e);
-        }
+
     }
 
     public HarborResponse removeProject(String projectName) throws IOException, InterruptedException {
@@ -243,7 +238,7 @@ public class HarborServiceImpl implements HarborService{
     }
 
     public List<User> getUsers() throws IOException, HarborClientException {
-        String url = registryServer + registryVersion + "/users";
+        String url = registryServer + registryVersion + "/users?page_size=50";
         Request request = new Request.Builder().url(url).get()
                 .header("Authorization","Basic "+ Base64.getEncoder().encodeToString((registryAuthUsername+":"+registryAuthPassword).getBytes(UTF_8)))
                 .build();
