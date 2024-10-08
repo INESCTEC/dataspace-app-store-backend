@@ -526,12 +526,15 @@ public class AppServiceImpl implements AppService{
                 imageDTO.setRegistry_url(image.getRegistryImageURLName());
                 imageDTO.setImageType("docker");
                 for(Artifact artifact : artifacts){
-                    for(Tag tag : artifact.getTags()){
-                        if(tag.containsName(image.getComponentVersion())){
-                            imageDTO.setComponentVersion(image.getComponentVersion());
-                            imageDTO.setPushDate(tag.getPush_time());
+                    if(artifact!=null && artifact.getTags()!=null){
+                        for(Tag tag : artifact.getTags()){
+                            if(tag.containsName(image.getComponentVersion())){
+                                imageDTO.setComponentVersion(image.getComponentVersion());
+                                imageDTO.setPushDate(tag.getPush_time());
+                            }
                         }
                     }
+
                 }
                 appVersionImageDTOS.add(imageDTO);
             }
