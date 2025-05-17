@@ -310,7 +310,7 @@ public class AppController {
         //if(!file.getContentType().equals("application/x-yaml")){
         //    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only application/x-yaml files are eligible.");
         //}
-        if(file.getSize() > 100000000){ // file size of 100MB
+        if(file.getSize() > 10000000){ // file size of 10MB
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("File is too large. Limit is 100MB");
         }
         String fileName = yamlProcessorService.generateFullOpenAPIFilePath(appId,appVersion);
@@ -355,10 +355,11 @@ public class AppController {
 
     @PostMapping(AppStorePaths.APP_VERSION_COMPOSE)
     public ResponseEntity<?> uploadAppVersionDockerCompose(@RequestParam("file") MultipartFile file, @PathVariable("appId") String appId,@PathVariable("appVersionId") String appVersion) {
-        if(!file.getContentType().equals("text/x-yaml")){
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only text/x-yaml files are eligible.");
+        /*if(!file.getContentType().equals("application/yaml")){
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid file tpye. Only application/yaml files are eligible.");
         }
-        if(file.getSize() > 100000000){ // file size of 100 MB
+        */
+        if(file.getSize() > 10000000){ // file size of 10 MB
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("File is too large. Limit is 100MB");
         }
         String fileName = composeProcessorService.generateFullComposeFilePath(appId,appVersion);
