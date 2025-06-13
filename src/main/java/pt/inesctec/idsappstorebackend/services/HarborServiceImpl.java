@@ -243,7 +243,11 @@ public class HarborServiceImpl implements HarborService{
         Response response = okhttpClient.newCall(request).execute();
         LOG.debug(String.format(REQUEST_RESPONSE_INFO, request, response));
         if (response.code() == 200) {
-            return mapper.readValue(response.body().string(), new TypeReference<List<Artifact>>() {});
+            String aux = response.body().string();
+            return mapper.readValue(aux, new TypeReference<List<Artifact>>() {
+            });
+
+
         }
         else{
             List<Artifact> artifacts = new ArrayList<>();

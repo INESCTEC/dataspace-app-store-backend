@@ -18,30 +18,30 @@ import java.util.Date;
 
 public class Tag {
 
-    public int artifact_id;
-    public int id;
+    public String artifact_id;
+    public String id;
     public boolean immutable;
     public String name;
     public Date pull_time;
     public Date push_time;
-    public int repository_id;
+    public String repository_id;
 
     public Tag() {
     }
 
-    public int getArtifact_id() {
+    public String getArtifact_id() {
         return artifact_id;
     }
 
-    public void setArtifact_id(int artifact_id) {
+    public void setArtifact_id(String artifact_id) {
         this.artifact_id = artifact_id;
     }
 
-    public int getId() {
+    public String getId() {
         return id;
     }
 
-    public void setId(int id) {
+    public void setId(String id) {
         this.id = id;
     }
 
@@ -77,11 +77,11 @@ public class Tag {
         this.push_time = push_time;
     }
 
-    public int getRepository_id() {
+    public String getRepository_id() {
         return repository_id;
     }
 
-    public void setRepository_id(int repository_id) {
+    public void setRepository_id(String repository_id) {
         this.repository_id = repository_id;
     }
 
