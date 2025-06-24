@@ -15,6 +15,7 @@
 package pt.inesctec.idsappstorebackend.services;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -78,6 +79,9 @@ public class TSGConnectorService implements IDSService{
     public List<MetaDataBrokerFullDTO> getMetadataBrokerFullContext(){
         WebClient webClient = WebClient.builder()
                 .baseUrl(idsBrokerURL)
+                .codecs(configurer -> configurer
+                        .defaultCodecs()
+                        .maxInMemorySize(16 * 1024 * 1024))
                 .build();
 
         String json= webClient.get()
@@ -91,6 +95,7 @@ public class TSGConnectorService implements IDSService{
                 .block();
 
         ObjectMapper mapper = new ObjectMapper();
+        mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
         List<MetaDataBrokerFullDTO> entities = new ArrayList<>();
 
         try {
